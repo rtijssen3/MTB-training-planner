@@ -54,10 +54,14 @@ export function proposeSkillWeek({dates,availability,target,maxQuality=2,blocked
  const groups=[...slots.entries()].filter(([i,s])=>s.group&&s.groupIntensity!=='easy'&&!locked.has(i)).length,limit=phase==='Recovery'||unknownFixed?0:Math.max(0,maxQuality-groups-reservedQuality);
  const qualityOrder=preferLong?[1,3,2,5,0,4,6].sort((a,b)=>cap(dates[a])-cap(dates[b])):[1,3,2,5,0,4,6];
  for(const type of qualityTypes){if(hard.length>=limit||slots.size>=6)break;for(const i of qualityOrder){if(slots.has(i)||busy.has(dates[i])||cap(dates[i])<(sessionCandidates?45:60)||hard.some(j=>Math.abs(j-i)<2))continue;const lengths=sessionCandidates?(preferLong&&type==='threshold'?[75,60,90,45]:[60,75,45,90]):[60];if(lengths.some(n=>n<=cap(dates[i])&&put(i,type,n))){hard.push(i);break;}}}
- const enduranceOrder=preferLong?[0,1,2,3,4,5,6].sort((a,b)=>cap(dates[b])-cap(dates[a])||[6,2,5,1,3,0,4].indexOf(a)-[6,2,5,1,3,0,4].indexOf(b)):[6,2,5,1,3,0,4];
+ const defaultOrder=[6,2,5,1,3,0,4];
+ const enduranceOrder=[...defaultOrder].sort((a,b)=>preferLong?cap(dates[b])-cap(dates[a])||defaultOrder.indexOf(a)-defaultOrder.indexOf(b):Number(cap(dates[b])>=120)-Number(cap(dates[a])>=120)||(cap(dates[a])>=120&&cap(dates[b])>=120?cap(dates[b])-cap(dates[a]):0)||defaultOrder.indexOf(a)-defaultOrder.indexOf(b));
  for(const i of enduranceOrder){if(slots.size>=6||slots.has(i)||cap(dates[i])<45)continue;if(unknownFixed||used>=target)break;const type=phase==='Base'&&!Array.from(slots.values()).some(s=>s.type==='skills')&&i!==6&&(!preferLong||cap(dates[i])<=90)?'skills':'endurance';
   // Gravel / aerobic emphasis: spend the available budget on a longer steady ride before filling additional days.
-  let placed=false;if(preferLong&&type==='endurance'){for(let minutes=cap(dates[i]);minutes>=45;minutes-=15){if(put(i,type,minutes)){placed=true;break;}}}if(!placed&&sessionCandidates&&cap(dates[i])>=60)placed=put(i,type,60);if(!placed)placed=put(i,type,45);
+  let placed=false;const longSlot=preferLong||cap(dates[i])>=120;
+  if(longSlot&&sessionCandidates){for(let minutes=cap(dates[i]);minutes>=45;minutes-=15){if(put(i,type,minutes)||(type==='skills'&&put(i,'endurance',minutes))){placed=true;break;}}}
+  else if(preferLong&&type==='endurance'){for(let minutes=cap(dates[i]);minutes>=45;minutes-=15){if(put(i,type,minutes)){placed=true;break;}}}
+  if(!placed&&sessionCandidates&&cap(dates[i])>=60)placed=put(i,type,60);if(!placed)placed=put(i,type,45);
   if(!placed&&sessionCandidates&&type==='skills'){if(cap(dates[i])>=60)placed=put(i,'endurance',60);if(!placed)put(i,'endurance',45);}
  }
  const extensionOrder=[...enduranceOrder].sort((a,b)=>cap(dates[b])-cap(dates[a]));

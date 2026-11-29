@@ -13,3 +13,5 @@ test('real AvailabilityState feeds group ride into proposal even at zero remaini
  assert.deepEqual(r.sessions,[{date:'2026-11-29',type:'endurance',group:true,groupIntensity:'mixed',durationMinutes:180,protocol:'classic'}]);
 });
 test('discipline selection changes skill priorities without changing weeks',()=>{const a={discipline:'xco',limiter:'auto',weeks:[{phase:'Build'}]};const b=refreshFocus(a,{discipline:'gravel',limiter:'auto'},recalculateExposure);assert.notDeepEqual(priorities(a.discipline,'Build'),priorities(b.discipline,'Build'));assert.equal(a.weeks,b.weeks)});
+
+test('legacy zero-minute Sunday cannot restore a fixed group ride',()=>{const raw={available_minutes:0,fixed_workout:'Groepsrit'},day='2026-11-29';for(const override of [undefined,0,90]){const effective=normalizePlannerAvailability(raw,override);assert.equal(effective.workout,'');assert.deepEqual(fixedGroupDates({[day]:effective},[day]),[]);}});

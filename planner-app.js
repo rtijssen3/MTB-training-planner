@@ -153,7 +153,7 @@ async function loadDashboard(){
   const start=weekStartOf(today()),dates=weekDates(start);
   const {week,indicative}=effectivePlanWeek(app.plan,start,start);
   try{
-    const [available,activities]=await Promise.all([availabilityForWeek(start),getActivitiesRange(dates[0],dates[6],{force:true})]);
+    const [available,activities]=await Promise.all([availabilityForWeek(start,{force:true}),getActivitiesRange(dates[0],dates[6],{force:true})]);
     if(generation!==app.authGeneration||view!==app.renderNumber)return;
     $('l39-current-week-label').textContent=`Week ${weekNumber(start)} · ${prettyDate(dates[0])} – ${prettyDate(dates[6])}`;
     $('l39-current-phase').textContent=week?.phase||'Geen fase';
@@ -531,7 +531,7 @@ async function renderTwoWeeks(){
   const host=$('l39-two-weeks');host.replaceChildren();add(host,'p','l39-caption','Beschikbaarheid laden...');
   try{
     const next=dateKey(addDays(parseDate(start),7));
-    const [one,two]=await Promise.all([availabilityForWeek(start),availabilityForWeek(next)]);
+    const [one,two]=await Promise.all([availabilityForWeek(start,{force:true}),availabilityForWeek(next,{force:true})]);
     if(generation!==app.authGeneration||view!==app.renderNumber)return;
     host.replaceChildren();renderWeekCard(host,start,one);renderWeekCard(host,next,two);
     void showFitnessForecast(start,next,generation,view);
@@ -857,7 +857,7 @@ async function saveAvailability(event){
   const {state}=await initializeAvailability(app.userId,parseDate(start));
   if(generation!==app.authGeneration)return;
   if(state.getPendingCount()>0)throw Error('Bewaar eerst de openstaande wijzigingen in de kalender.');
-  const payload=changes.map(({date,minutes})=>{const saved=state.getSaved(date);if(!modal.original[date].localOnly&&saved.available_minutes!==modal.original[date].available_minutes)throw Error('Beschikbaarheid is elders gewijzigd. Open de week opnieuw.');return {date,action:'upsert',available_minutes:minutes,fixed_workout:saved.fixed_workout};});
+  const payload=changes.map(({date,minutes})=>{const saved=state.getSaved(date);if(!modal.original[date].localOnly&&saved.available_minutes!==modal.original[date].available_minutes)throw Error('Beschikbaarheid is elders gewijzigd. Open de week opnieuw.');return {date,action:'upsert',available_minutes:minutes,fixed_workout:minutes>0&&saved.available_minutes>0?saved.fixed_workout:null};});
   await saveCalendarChecked(payload,state.revision);
   if(generation!==app.authGeneration)return;
   const overrides=localAvailability();for(const {date} of changes)delete overrides[date];setLocalAvailability(overrides);app.availability.delete(start);
@@ -981,7 +981,7 @@ async function saveWorkout(event){
       if(state.getPendingCount()>0)throw Error('Bewaar eerst de openstaande wijzigingen in beschikbaarheid.');
       const current=state.getSaved(date),overrides=localAvailability(),local=Object.hasOwn(overrides,date)?overrides[date]:null,minutes=Math.max(current.available_minutes,Number.isFinite(local)?local:0,s.durationMinutes);
       if(minutes>current.available_minutes){
-        await saveCalendarChecked([{date,action:'upsert',available_minutes:minutes,fixed_workout:current.fixed_workout}],state.revision);
+        await saveCalendarChecked([{date,action:'upsert',available_minutes:minutes,fixed_workout:current.available_minutes>0?current.fixed_workout:null}],state.revision);
         if(generation!==app.authGeneration||modal!==app.workoutModal)return;
         delete overrides[date];setLocalAvailability(overrides);
       }else if(Number.isFinite(local)&&local<s.durationMinutes){delete overrides[date];setLocalAvailability(overrides);}
@@ -1014,7 +1014,11 @@ async function deleteWorkout(){
     const current=state.getSaved(date);
     await saveCalendarChecked([{date,action:'upsert',available_minutes:0,fixed_workout:''}],state.revision);
     if(generation!==app.authGeneration||modal!==app.workoutModal)return;
-    const overrides=localAvailability();delete overrides[date];setLocalAvailability(overrides);app.availability.delete(start);
+    const {state:verified}=await initializeAvailability(app.userId,parseDate(start));
+    if(generation!==app.authGeneration||modal!==app.workoutModal)return;
+    const saved=verified.getSaved(date);
+    if(saved.available_minutes!==0||saved.fixed_workout)throw Error('Kalenderwijziging niet bevestigd; probeer opnieuw.');
+    const overrides=localAvailability();delete overrides[date];setLocalAvailability(overrides);app.availability.clear();
     storeSessions(start,sessions(start).filter(s=>s.date!==date),{restDates:store().manualRestDates(start).filter(d=>d!==date)});
     $('l39-workout-dialog').close();syncPlanner({automatic:true});
     if(app.activeTab==='calendar')loadCalendar();else if(app.activeTab==='dashboard')loadDashboard();else await renderTwoWeeks();
