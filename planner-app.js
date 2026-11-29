@@ -698,6 +698,11 @@ async function proposeWeek(){
       if(projection?.some(p=>p.date>=weekStart&&p.tsb<-30))warnings.push(`Week ${weekNumber(weekStart)}: voorspelde Form onder −30 ondanks behoud van vaste/handmatige trainingen; beoordeel herstel en pas deze zo nodig aan.`);
       const budget=groupOnly?0:remainingTarget,shortfall=Math.max(0,budget-result.estimatedKnownLoad);
       const freeDates=weekDates(weekStart).filter(d=>!result.sessions.some(s=>s.date===d)&&usable[d]?.available_minutes>=15);
+      for(const d of dates){const capacity=usable[d]?.available_minutes??0,s=result.sessions.find(x=>x.date===d);
+        if(capacity>=120&&!groups.includes(d)&&!reservedDates.has(d)&&capacity-(s?.durationMinutes??0)>=30){
+          warnings.push(`Week ${weekNumber(weekStart)}: ${prettyDate(d)} ${s?.durationMinutes??0}/${capacity} min benut; langere sessie niet gekozen binnen het TSS-budget, de fase- en herstelregels${fatigueRejected?' (Fitness/Fatigue heeft kandidaten begrensd)':''}.`);
+        }
+      }
       if(result.unknownFixed)warnings.push(`Week ${weekNumber(weekStart)}: een vaste of handmatige workout heeft geen geldige TSS-schatting; geen aanvullende trainingen voorgesteld.`);
       if(!result.unknownFixed&&shortfall>=1)warnings.push(`Week ${weekNumber(weekStart)}: voorstel ${num(result.estimatedKnownLoad)} / ${num(budget)} TSS (nog ${num(shortfall)} binnen het voorstelbudget). ${freeDates.length?'Geen extra passende sessie binnen beschikbaarheid, resterend TSS-budget en herstelregels.':'Geen verdere passende verlenging binnen workoutlimieten, TSS-budget en herstelregels.'}`);
       if(!result.unknownFixed&&budget<week.targetLoad-completedLoad&&weekStart!==currentWeek)warnings.push(`Week ${weekNumber(weekStart)}: effectief automatisch voorstelbudget ${num(budget)} TSS; mesocycledoel ${num(week.targetLoad)} TSS.`);
@@ -721,7 +726,7 @@ async function proposeWeek(){
     if(generation!==app.authGeneration||activePlan!==app.plan)return;
     const replacing=prepared.filter(item=>item.existing.some(s=>s.date>=now&&s.manual!==true));
     const preview=prepared.map(item=>`Week ${weekNumber(item.start)}: mesocycledoel ${num(item.originalTarget)} TSS · automatisch restbudget ${num(item.budget)} TSS · voorstel ${num(item.estimatedLoad)} TSS${item.projection?' · Form min. '+Math.min(...item.projection.filter(p=>p.date>=item.start).map(p=>p.tsb)).toFixed(1):''}\n`+(item.suggestions.length?item.suggestions.map(s=>`${s.date}: ${sessionTitle(s)} · ${s.durationMinutes} min${s.level?' · niveau '+s.level+' ('+(s.manual?'handmatig behouden':item.levels[s.type]?.reason||'standaard')+')':''}`).join('\n'):'Geen aanvullende trainingen')).join('\n\n');
-    if(!window.confirm(`${preview}\n\n${warnings.filter(w=>/Fitness\/Fatigue|voorspelde Form/.test(w)).join('\n')}\n${replacing.length?'Bestaande automatische toekomstige trainingen worden vervangen. Handmatige wijzigingen blijven behouden. ':''}Voorstel bevestigen?`))return;
+    if(!window.confirm(`${preview}\n\n${warnings.filter(w=>/Fitness\/Fatigue|voorspelde Form|min benut/.test(w)).join('\n')}\n${replacing.length?'Bestaande automatische toekomstige trainingen worden vervangen. Handmatige wijzigingen blijven behouden. ':''}Voorstel bevestigen?`))return;
     if(generation!==app.authGeneration||activePlan!==app.plan)return;
     for(const item of prepared)storeSessions(item.start,item.merged);
     syncPlanner({automatic:true});

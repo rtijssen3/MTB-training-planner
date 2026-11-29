@@ -39,7 +39,21 @@ export function skillWorkout({type,durationMinutes,ftp,phase='Opbouw'}){
  return {type,title:LABELS[SKILLS.indexOf(MAP[type])],durationMinutes,ftp,phase,protocol:'classic',steps,hardMinutes:steps.filter(s=>s.kind==='work'&&s.percentFtp>100).reduce((s,x)=>s+x.seconds,0)/60};
 }
 
-export function proposeSkillWeek({dates,availability,target,maxQuality=2,blocked=[],qualityTypes=[],phase='Build',loadFor,fixed=[],groupLoadFor=null,reserved=[],reservedLoadFor=null,restDates=[],preferLong=false,sessionCandidates=null,sessionLoad=null,allowCandidate=null,groupIntensity='mixed'}){
+export function proposeSkillWeek(options){
+ const {dates,availability,sessionCandidates,phase,target}=options;
+ const regular=buildSkillWeek(options);
+ const longDates=new Set(dates.filter(d=>(availability[d]?.available_minutes??0)>=120));
+ if(!sessionCandidates||phase==='Recovery'||!longDates.size||regular.unknownFixed||!Number.isFinite(target))return regular;
+ const auto=s=>!s.manual&&!s.group;
+ const longMinutes=r=>r.sessions.filter(s=>auto(s)&&longDates.has(s.date)).reduce((n,s)=>n+s.durationMinutes,0);
+ const quality=r=>r.sessions.filter(s=>auto(s)&&isQuality(s)).length;
+ const alternative=buildSkillWeek({...options,longFirst:true});
+ // Prefer more time on long days at essentially the same weekly load, without sacrificing a planned quality stimulus.
+ // If no equally good alternative exists, keep the usual phase and recovery constraints.
+ const improved=longMinutes(alternative)>longMinutes(regular)&&quality(alternative)>=quality(regular)&&alternative.estimatedKnownLoad>=regular.estimatedKnownLoad-5;
+ return improved?alternative:regular;
+}
+function buildSkillWeek({dates,availability,target,maxQuality=2,blocked=[],qualityTypes=[],phase='Build',loadFor,fixed=[],groupLoadFor=null,reserved=[],reservedLoadFor=null,restDates=[],preferLong=false,sessionCandidates=null,sessionLoad=null,allowCandidate=null,groupIntensity='mixed',longFirst=false}){
  if(dates.length!==7||!Number.isFinite(target)||target<0||!Number.isInteger(maxQuality)||maxQuality<0||maxQuality>2)throw Error('Ongeldige planningsparameters');
  const groupEstimate=groupLoadFor??((durationMinutes,groupIntensity)=>sessionLoad?sessionLoad({type:'endurance',group:true,groupIntensity,durationMinutes,protocol:'classic'}):loadFor('endurance',durationMinutes));
  const reservedEstimate=reservedLoadFor??(s=>s.group?groupEstimate(s.durationMinutes,s.groupIntensity):sessionLoad?sessionLoad(s):loadFor(s.type,s.durationMinutes));
@@ -52,18 +66,27 @@ export function proposeSkillWeek({dates,availability,target,maxQuality=2,blocked
  const put=(i,type,minutes)=>{const date=dates[i],candidates=sessionCandidates?sessionCandidates(type,minutes,date):[{type,durationMinutes:minutes,protocol:'classic'}];for(const candidate of candidates){const s={...candidate,date},load=loadSession(s);if(!Number.isFinite(load)||load<0||used+load>target+.01||!allowed(s))continue;slots.set(i,s);used+=load;return true;}return false;};
  for(const date of new Set(fixed)){const i=dates.indexOf(date);if(i<0||slots.has(i)||cap(date)<15)continue;slots.set(i,{date,type:'endurance',group:true,groupIntensity,durationMinutes:cap(date),protocol:'classic'});const load=groupEstimate(cap(date),groupIntensity);if(Number.isFinite(load)&&load>=0)used+=load;else unknownFixed++;if(groupIntensity!=='easy')for(const j of [i-1,i,i+1])if(dates[j])busy.add(dates[j]);}
  const groups=[...slots.entries()].filter(([i,s])=>s.group&&s.groupIntensity!=='easy'&&!locked.has(i)).length,limit=phase==='Recovery'||unknownFixed?0:Math.max(0,maxQuality-groups-reservedQuality);
- const qualityOrder=preferLong?[1,3,2,5,0,4,6].sort((a,b)=>cap(dates[a])-cap(dates[b])):[1,3,2,5,0,4,6];
- for(const type of qualityTypes){if(hard.length>=limit||slots.size>=6)break;for(const i of qualityOrder){if(slots.has(i)||busy.has(dates[i])||cap(dates[i])<(sessionCandidates?45:60)||hard.some(j=>Math.abs(j-i)<2))continue;const lengths=sessionCandidates?(preferLong&&type==='threshold'?[75,60,90,45]:[60,75,45,90]):[60];if(lengths.some(n=>n<=cap(dates[i])&&put(i,type,n))){hard.push(i);break;}}}
+ const qualityOrder=[1,3,2,5,0,4,6].sort((a,b)=>preferLong?cap(dates[a])-cap(dates[b]):Number(cap(dates[a])>=120)-Number(cap(dates[b])>=120));
+ const placeQuality=(shortOnly=false)=>{
+  for(const type of qualityTypes){if(hard.length>=limit||slots.size>=6)break;
+   for(const i of qualityOrder){if(slots.has(i)||busy.has(dates[i])||cap(dates[i])<(sessionCandidates?45:60)||shortOnly&&cap(dates[i])>=120||hard.some(j=>Math.abs(j-i)<2))continue;
+    const lengths=sessionCandidates?(preferLong&&type==='threshold'?[75,60,90,45]:[60,75,45,90]):[60];
+    if(lengths.some(n=>n<=cap(dates[i])&&put(i,type,n))){hard.push(i);break;}
+   }
+  }
+ };
+ if(!longFirst)placeQuality();
  const defaultOrder=[6,2,5,1,3,0,4];
  const enduranceOrder=[...defaultOrder].sort((a,b)=>preferLong?cap(dates[b])-cap(dates[a])||defaultOrder.indexOf(a)-defaultOrder.indexOf(b):Number(cap(dates[b])>=120)-Number(cap(dates[a])>=120)||(cap(dates[a])>=120&&cap(dates[b])>=120?cap(dates[b])-cap(dates[a]):0)||defaultOrder.indexOf(a)-defaultOrder.indexOf(b));
- for(const i of enduranceOrder){if(slots.size>=6||slots.has(i)||cap(dates[i])<45)continue;if(unknownFixed||used>=target)break;const type=phase==='Base'&&!Array.from(slots.values()).some(s=>s.type==='skills')&&i!==6&&(!preferLong||cap(dates[i])<=90)?'skills':'endurance';
+ const placeEndurance=(longOnly=false,shortOnly=false)=>{for(const i of enduranceOrder){if(slots.size>=6||slots.has(i)||cap(dates[i])<45||longOnly&&cap(dates[i])<120||shortOnly&&cap(dates[i])>=120)continue;if(unknownFixed||used>=target)break;const type=phase==='Base'&&!Array.from(slots.values()).some(s=>s.type==='skills')&&i!==6&&(!preferLong||cap(dates[i])<=90)?'skills':'endurance';
   // Gravel / aerobic emphasis: spend the available budget on a longer steady ride before filling additional days.
   let placed=false;const longSlot=preferLong||cap(dates[i])>=120;
   if(longSlot&&sessionCandidates){for(let minutes=cap(dates[i]);minutes>=45;minutes-=15){if(put(i,type,minutes)||(type==='skills'&&put(i,'endurance',minutes))){placed=true;break;}}}
   else if(preferLong&&type==='endurance'){for(let minutes=cap(dates[i]);minutes>=45;minutes-=15){if(put(i,type,minutes)){placed=true;break;}}}
   if(!placed&&sessionCandidates&&cap(dates[i])>=60)placed=put(i,type,60);if(!placed)placed=put(i,type,45);
   if(!placed&&sessionCandidates&&type==='skills'){if(cap(dates[i])>=60)placed=put(i,'endurance',60);if(!placed)put(i,'endurance',45);}
- }
+ }};
+ if(longFirst){placeEndurance(true);placeQuality();placeEndurance(false,true);}else placeEndurance();
  const extensionOrder=[...enduranceOrder].sort((a,b)=>cap(dates[b])-cap(dates[a]));
  for(let pass=0;pass<150;pass++){let changed=false;for(const i of extensionOrder){const s=slots.get(i);if(!s||locked.has(i)||s.group||(s.type!=='endurance'&&(phase==='Recovery'||s.protocol!=='library'))||getTemplate(s.templateId)?.test||s.durationMinutes+15>cap(s.date))continue;const next=s.durationMinutes+15,extended={...s,durationMinutes:next};if(!validTemplateSession(extended))continue;const delta=loadSession(extended)-loadSession(s);if(Number.isFinite(delta)&&delta>=0&&!unknownFixed&&used+delta<=target+.01&&allowed({...s,durationMinutes:next})){s.durationMinutes=next;used+=delta;changed=true;break;}}if(!changed)break;}
  // Use short low-intensity sessions only after the regular allocation and extensions.
