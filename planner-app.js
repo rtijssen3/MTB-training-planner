@@ -1015,7 +1015,7 @@ async function deleteWorkout(){
     await saveCalendarChecked([{date,action:'upsert',available_minutes:0,fixed_workout:''}],state.revision);
     if(generation!==app.authGeneration||modal!==app.workoutModal)return;
     const overrides=localAvailability();delete overrides[date];setLocalAvailability(overrides);app.availability.delete(start);
-    storeSessions(start,sessions(start).filter(s=>s.date!==date),{restDates:[...new Set([...store().manualRestDates(start),date])]});
+    storeSessions(start,sessions(start).filter(s=>s.date!==date),{restDates:store().manualRestDates(start).filter(d=>d!==date)});
     $('l39-workout-dialog').close();syncPlanner({automatic:true});
     if(app.activeTab==='calendar')loadCalendar();else if(app.activeTab==='dashboard')loadDashboard();else await renderTwoWeeks();
     status(app.activeTab==='dashboard'?'l39-dashboard-status':app.activeTab==='calendar'?'l39-calendar-status':'l39-plan-status','Training verwijderd; beschikbaarheid 0m. Intervals.icu ongewijzigd.','good');
