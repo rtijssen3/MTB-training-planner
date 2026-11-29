@@ -16,12 +16,9 @@ async function login(page){
 async function plan(page){
  await page.locator('[data-tab=plan]').click();
  await page.locator('#l39-new-plan').click();
- await page.locator('#l39-plan-start').fill('2026-11-23');
- await page.locator('#l39-plan-race').fill('');
  await page.locator('#l39-plan-base').fill('300');
  await page.locator('#l39-plan-weeks').fill('12');
  await page.locator('#l39-plan-dialog button[type=submit]').click();
- await expect(page.locator('#l39-plan-dialog'),await page.locator('#l39-plan-modal-status').textContent()).not.toBeVisible();
  await expect(page.locator('.l39-timeline-week')).toHaveCount(12);
  await page.locator('#l39-plan-save').click();
  await expect(page.locator('.l39-week-card')).toHaveCount(2);

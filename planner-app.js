@@ -426,7 +426,7 @@ function renderTimeline(){
     if(app.focusedWeek===w.start)button.classList.add('selected');
     add(button,'strong','',num(w.targetLoad));
     const wrap=add(button,'div','l39-timeline-barwrap');const bar=add(wrap,'div',`l39-timeline-bar ${w.phase.toLowerCase()}`);
-    bar.style.background=step.percentFtp<55?'#9CA3AF':step.percentFtp<=75?'#3B82F6':step.percentFtp<=90?'#22C55E':step.percentFtp<=105?'#EAB308':'#EF4444';bar.style.setProperty('--bar-height',`${Math.max(7,w.targetLoad/max*100)}%`);
+    bar.style.setProperty('--bar-height',`${Math.max(7,w.targetLoad/max*100)}%`);
     add(button,'small','',`W${w.week}`);add(button,'small','',w.phase==='Recovery'?'Herstel':'N'+progressionLevel(app.plan,w));button.title=`${w.phase} • week ${weekNumber(w.start)} • ${w.targetLoad} load • ${w.phase==='Recovery'?'herstel':'niveau '+progressionLevel(app.plan,w)}`;
   }
 }
@@ -952,7 +952,7 @@ function renderWorkoutPreview(){
     if(info.workout.instructions)add(steps,'p','l39-caption',info.workout.instructions+(info.workout.variable||info.workout.steps.some(s=>s.effort==='max')?' Test-TSS is een grove planningindicatie. Volg het vrije testprotocol hier; automatische export is niet gevalideerd.':''));
     for(const step of info.workout.steps){
       const slot=add(host,'div','bar-slot');slot.style.flex=String(step.seconds);
-      const bar=add(slot,'div',`bar ${step.kind}`);bar.style.setProperty('--bar-height',`${Math.max(8,step.percentFtp/200*100)}%`);
+      const bar=add(slot,'div',`bar ${step.kind}`);bar.style.background=step.percentFtp<55?'#9CA3AF':step.percentFtp<=75?'#3B82F6':step.percentFtp<=90?'#22C55E':step.percentFtp<=105?'#EAB308':'#EF4444';bar.style.setProperty('--bar-height',`${Math.max(8,step.percentFtp/200*100)}%`);
       bar.title=`${step.label} · ${step.seconds<60?step.seconds+'s':Math.round(step.seconds/60*10)/10+'m'} · ${step.effort==='max'?'Maximaal (indicatieve balkhoogte)':step.percentFtp+'% FTP'}`;
       const row=add(steps,'div','l39-workout-step');add(row,'span','',`${step.label} · ${step.seconds<60?step.seconds+' sec':Math.round(step.seconds/60*10)/10+' min'}`);
       add(row,'strong','',step.effort==='max'?'Maximaal · vrije weerstand':`${step.percentFtp}% FTP`+(step.cadence?' · '+step.cadence+' rpm':''));
