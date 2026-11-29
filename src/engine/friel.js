@@ -1,3 +1,4 @@
+import {getTemplate,validTemplateSession} from '../workouts/library.js';
 import {isQuality} from '../workouts/progression.js';
 // Friel-inspired coaching heuristics, not measured capacities or prescribed distributions.
 export const SKILLS=["aerobic","force","skills","muscular","anaerobic","power"];
@@ -59,7 +60,8 @@ export function proposeSkillWeek({dates,availability,target,maxQuality=2,blocked
   let placed=false;if(preferLong&&type==='endurance'){for(let minutes=cap(dates[i]);minutes>=45;minutes-=15){if(put(i,type,minutes)){placed=true;break;}}}if(!placed&&sessionCandidates&&cap(dates[i])>=60)placed=put(i,type,60);if(!placed)placed=put(i,type,45);
   if(!placed&&sessionCandidates&&type==='skills'){if(cap(dates[i])>=60)placed=put(i,'endurance',60);if(!placed)put(i,'endurance',45);}
  }
- for(let pass=0;pass<150;pass++){let changed=false;for(const i of enduranceOrder){const s=slots.get(i);if(!s||locked.has(i)||s.group||s.type!=='endurance'||s.durationMinutes+15>cap(s.date))continue;const next=s.durationMinutes+15,delta=loadSession({...s,durationMinutes:next})-loadSession(s);if(Number.isFinite(delta)&&delta>=0&&!unknownFixed&&used+delta<=target+.01&&allowed({...s,durationMinutes:next})){s.durationMinutes=next;used+=delta;changed=true;break;}}if(!changed)break;}
+ const extensionOrder=[...enduranceOrder].sort((a,b)=>cap(dates[b])-cap(dates[a]));
+ for(let pass=0;pass<150;pass++){let changed=false;for(const i of extensionOrder){const s=slots.get(i);if(!s||locked.has(i)||s.group||(s.type!=='endurance'&&(phase==='Recovery'||s.protocol!=='library'))||getTemplate(s.templateId)?.test||s.durationMinutes+15>cap(s.date))continue;const next=s.durationMinutes+15,extended={...s,durationMinutes:next};if(!validTemplateSession(extended))continue;const delta=loadSession(extended)-loadSession(s);if(Number.isFinite(delta)&&delta>=0&&!unknownFixed&&used+delta<=target+.01&&allowed({...s,durationMinutes:next})){s.durationMinutes=next;used+=delta;changed=true;break;}}if(!changed)break;}
  // Use short low-intensity sessions only after the regular allocation and extensions.
  // Never add intensity, exceed available minutes or budget, or replace a reserved day.
  if(sessionCandidates&&!unknownFixed){

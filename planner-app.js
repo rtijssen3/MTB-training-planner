@@ -175,7 +175,7 @@ async function loadDashboard(){
     for(const key of future){
       const session=getSession(key);
       const fixed=fixedLabel(available[key]?.workout);
-      if(!session&&(!fixed||store().manualRestDates(start).includes(key)))continue;
+      if(!session&&(!fixed||!(available[key]?.available_minutes>0)||store().manualRestDates(start).includes(key)))continue;
       const button=htmlNode('button','l39-upcoming-card');button.type='button';button.dataset.action='workout';button.dataset.date=key;
       const dateEl=add(button,'div','l39-upcoming-date');add(dateEl,'strong','',prettyDate(key).split(' ')[0]);add(dateEl,'small','',WEEKDAYS[weekDates(start).indexOf(key)]);
       const content=add(button,'div','l39-upcoming-body');add(content,'strong','',session?(sessionTitle(session)):fixed);
@@ -426,7 +426,7 @@ function renderTimeline(){
     if(app.focusedWeek===w.start)button.classList.add('selected');
     add(button,'strong','',num(w.targetLoad));
     const wrap=add(button,'div','l39-timeline-barwrap');const bar=add(wrap,'div',`l39-timeline-bar ${w.phase.toLowerCase()}`);
-    bar.style.setProperty('--bar-height',`${Math.max(7,w.targetLoad/max*100)}%`);
+    bar.style.background=step.percentFtp<55?'#9CA3AF':step.percentFtp<=75?'#3B82F6':step.percentFtp<=90?'#22C55E':step.percentFtp<=105?'#EAB308':'#EF4444';bar.style.setProperty('--bar-height',`${Math.max(7,w.targetLoad/max*100)}%`);
     add(button,'small','',`W${w.week}`);add(button,'small','',w.phase==='Recovery'?'Herstel':'N'+progressionLevel(app.plan,w));button.title=`${w.phase} • week ${weekNumber(w.start)} • ${w.targetLoad} load • ${w.phase==='Recovery'?'herstel':'niveau '+progressionLevel(app.plan,w)}`;
   }
 }
@@ -699,7 +699,7 @@ async function proposeWeek(){
       const budget=groupOnly?0:remainingTarget,shortfall=Math.max(0,budget-result.estimatedKnownLoad);
       const freeDates=weekDates(weekStart).filter(d=>!result.sessions.some(s=>s.date===d)&&usable[d]?.available_minutes>=15);
       if(result.unknownFixed)warnings.push(`Week ${weekNumber(weekStart)}: een vaste of handmatige workout heeft geen geldige TSS-schatting; geen aanvullende trainingen voorgesteld.`);
-      if(!result.unknownFixed&&shortfall>=1)warnings.push(`Week ${weekNumber(weekStart)}: voorstel ${num(result.estimatedKnownLoad)} / ${num(budget)} TSS (nog ${num(shortfall)} binnen het voorstelbudget). ${freeDates.length?'Geen extra passende sessie binnen beschikbaarheid, resterend TSS-budget en herstelregels.':'Geen extra beschikbare dagen.'}`);
+      if(!result.unknownFixed&&shortfall>=1)warnings.push(`Week ${weekNumber(weekStart)}: voorstel ${num(result.estimatedKnownLoad)} / ${num(budget)} TSS (nog ${num(shortfall)} binnen het voorstelbudget). ${freeDates.length?'Geen extra passende sessie binnen beschikbaarheid, resterend TSS-budget en herstelregels.':'Geen verdere passende verlenging binnen workoutlimieten, TSS-budget en herstelregels.'}`);
       if(!result.unknownFixed&&budget<week.targetLoad-completedLoad&&weekStart!==currentWeek)warnings.push(`Week ${weekNumber(weekStart)}: effectief automatisch voorstelbudget ${num(budget)} TSS; mesocycledoel ${num(week.targetLoad)} TSS.`);
       if(result.estimatedKnownLoad>(groupOnly?0:remainingTarget)+.01)warnings.push(`Week ${weekNumber(weekStart)}: vaste/handmatige workouts overschrijden het resterende automatische TSS-budget; ze blijven behouden.`);
       if(groups.length)warnings.push('Groepsrit meegerekend volgens gekozen intensiteitsprofiel; gemengd en zwaar tellen als kwaliteit.');
@@ -1012,10 +1012,10 @@ async function deleteWorkout(){
     if(generation!==app.authGeneration||modal!==app.workoutModal)return;
     if(state.getPendingCount()>0)throw Error('Bewaar eerst de openstaande wijzigingen in beschikbaarheid.');
     const current=state.getSaved(date);
-    await saveCalendarChecked([{date,action:'upsert',available_minutes:0,fixed_workout:current.fixed_workout}],state.revision);
+    await saveCalendarChecked([{date,action:'upsert',available_minutes:0,fixed_workout:''}],state.revision);
     if(generation!==app.authGeneration||modal!==app.workoutModal)return;
     const overrides=localAvailability();delete overrides[date];setLocalAvailability(overrides);app.availability.delete(start);
-    storeSessions(start,sessions(start).filter(s=>s.date!==date),{restDates:store().manualRestDates(start).filter(d=>d!==date)});
+    storeSessions(start,sessions(start).filter(s=>s.date!==date),{restDates:[...new Set([...store().manualRestDates(start),date])]});
     $('l39-workout-dialog').close();syncPlanner({automatic:true});
     if(app.activeTab==='calendar')loadCalendar();else if(app.activeTab==='dashboard')loadDashboard();else await renderTwoWeeks();
     status(app.activeTab==='dashboard'?'l39-dashboard-status':app.activeTab==='calendar'?'l39-calendar-status':'l39-plan-status','Training verwijderd; beschikbaarheid 0m. Intervals.icu ongewijzigd.','good');
