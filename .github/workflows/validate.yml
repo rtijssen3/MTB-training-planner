@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - 'release/**'
+      - 'development/v1.4'
       - main
   pull_request:
   workflow_dispatch:

@@ -1,4 +1,4 @@
-# MTB Training Planner — v1.3
+# MTB Training Planner — v1.4 development
 Dutch cycling planner for XCO, road and gravel. Vanilla JavaScript + Vite; Supabase authentication and persistence; Intervals.icu integration.
 
 ## Local development
@@ -25,3 +25,6 @@ Existing Supabase availability migrations 002–006 remain unchanged. Apply 007 
 - src/ui: theme
 - tests: unit and isolated browser checks
 - Historic lesson modules and diagnostic pages are retained for regression/reference, not loaded in the current production UI.
+
+## v1.4 development
+The optimizer compares complete seven-day schedules with a bounded deterministic beam, prefers 45–75 minute quality slots and longer aerobic slots, and targets 97–100% of the remaining weekly load. It protects completed/fixed/manual sessions and checks modeled fatigue over the full week. The search is approximate, not a proof of global optimality. No database migration or production publication is required for testing. The physiological thresholds are coaching heuristics, not validated individual limits.

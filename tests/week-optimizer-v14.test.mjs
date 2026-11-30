@@ -1,0 +1,35 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {optimizeWeek} from '../src/engine/week-optimizer.js';
+import {evaluateWeekFatigue} from '../src/engine/week-fatigue.js';
+import {libraryCandidates,getTemplate} from '../src/workouts/library.js';
+import {workoutInfo} from '../src/workouts/workout-service.js';
+import {isQuality,boundaryBlocks} from '../src/workouts/progression.js';
+import {createMesocycle,weekDates} from '../planner-model.js';
+import {phasePosition,phaseQualityOrder,phaseAbilityTargets} from '../src/engine/discipline-policy.js';
+import {derivePhaseWorkoutPolicy} from '../phase-focus-policy.js';
+import {stepFitness} from '../src/engine/fitness-forecast.js';
+const dates=weekDates('2026-11-30'),avail=(dates,minutes)=>Object.fromEntries(dates.map((d,i)=>[d,{available_minutes:minutes[i]}]));
+const cache=new Map(),load=s=>{const key=[s.type,s.durationMinutes,s.protocol,s.templateId,s.level,s.prescribedPhase,s.group,s.groupIntensity].join(':');if(!cache.has(key))cache.set(key,workoutInfo(s).load??NaN);return cache.get(key);};
+function opts({dates,phase='Build',discipline='xco',index=0,position=.5,minutes=[0,75,150,75,0,60,180],target=350,groupIntensity='easy',...other}){
+ const priorities=Object.fromEntries(phaseAbilityTargets(discipline,phase,position).map(x=>[x.skill,x.target]));
+ const maxQuality=derivePhaseWorkoutPolicy({week:{phase}}).maxQualitySessions;
+ return {dates,availability:avail(dates,minutes),phase,target,qualityTypes:phaseQualityOrder(discipline,phase,'auto',[],position,index),maxQuality,desiredQuality:phase==='Base'&&position<.5?1:maxQuality,fixed:[dates[6]],groupIntensity,sessionLoad:load,sessionCandidates:(type,durationMinutes,date)=>libraryCandidates({type,durationMinutes,date,phase,discipline,weekIndex:index,priorities}),...other};
+}
+const asLoad=s=>({date:s.date,load:load(s),quality:isQuality(s),recovery:getTemplate(s.templateId)?.category==='recovery'});
+function invariants(r,o){const fixed=r.sessions.filter(s=>s.manual||s.group),auto=r.sessions.filter(s=>!s.manual&&!s.group);assert.ok(r.estimatedKnownLoad<=Math.max(o.target,fixed.reduce((n,s)=>n+load(s),0))+.011);assert.ok(Math.abs(r.estimatedKnownLoad-r.sessions.reduce((n,s)=>n+load(s),0))<.011);assert.equal(new Set(r.sessions.map(s=>s.date)).size,r.sessions.length);assert.ok(auto.every(s=>s.durationMinutes<=o.availability[s.date].available_minutes&&s.planningReason&&!getTemplate(s.templateId)?.test));assert.ok(auto.filter(isQuality).length<=Math.max(0,o.maxQuality-fixed.filter(isQuality).length));assert.ok(auto.every(s=>!isQuality(s)||!o.blocked?.includes(s.date)));const hard=r.sessions.filter(isQuality);for(let i=1;i<hard.length;i++)assert.ok(Date.parse(hard[i].date)-Date.parse(hard[i-1].date)>=172800000);if(o.phase==='Recovery')assert.ok(auto.every(s=>!isQuality(s)));}
+test('real library: 2 short quality days, long aerobic day and 97–100% TSS',()=>{const o=opts({dates,target:350,minutes:[0,75,150,75,0,60,180]});const r=optimizeWeek(o);invariants(r,o);assert.ok(r.estimatedKnownLoad>=339.5);assert.equal(r.automaticQuality,2);assert.ok(r.sessions.filter(s=>!s.group&&isQuality(s)).every(s=>[dates[1],dates[3],dates[5]].includes(s.date)));assert.ok(!isQuality(r.sessions.find(s=>s.date===dates[2])));assert.ok(r.sessions.find(s=>s.date===dates[2])?.durationMinutes>=120);assert.ok(r.comparedWeeks>1);});
+test('mixed group consumes quality quota; completed quota passed as remaining max; manual workouts preserved',()=>{const manual={date:dates[1],type:'endurance',durationMinutes:60,protocol:'library',templateId:'steady-aerobic-v1',level:1,manual:true};const o=opts({dates,maxQuality:1,desiredQuality:1,groupIntensity:'mixed',reserved:[manual],restDates:[dates[3]]});const r=optimizeWeek(o);assert.equal(r.automaticQuality,0);assert.deepEqual(r.sessions.find(s=>s.date===manual.date),manual);assert.ok(!r.sessions.some(s=>s.date===dates[3]));invariants(r,o);});
+test('no change in proposal on identical replanning; shifted short day does not shrink long day unnecessarily',()=>{const o=opts({dates,phase:'Base',target:250,minutes:[0,60,150,0,0,0,150],maxQuality:1,desiredQuality:1,groupIntensity:'mixed'});const r=optimizeWeek(o);const repeat=optimizeWeek({...o,previous:r.sessions});assert.deepEqual(repeat.sessions,r.sessions);const next=optimizeWeek({...o,previous:r.sessions,availability:avail(dates,[60,0,150,0,0,0,150])});assert.ok(next.sessions.find(s=>s.date===dates[2])?.durationMinutes>=120);invariants(next,{...o,availability:avail(dates,[60,0,150,0,0,0,150])});});
+test('normal fatigue permits meaningful quality; severe and sustained fatigue limit it',()=>{const s={date:dates[0],load:45,quality:true};const check=(ctl,atl,recent=[])=>evaluateWeekFatigue({anchor:{date:'2026-11-29',ctl,atl},sessions:[s],protectedSessions:[],end:dates[6],recent});assert.equal(check(50,75).allowed,true);assert.equal(check(25,80).allowed,false);assert.equal(check(50,81,[{date:'2026-11-27',ctl:50,atl:81},{date:'2026-11-28',ctl:50,atl:81},{date:'2026-11-29',ctl:50,atl:81}]).allowed,false);});
+test('protected overload remains visible, never filled with extra TSS',()=>{const o=opts({dates,target:50,groupIntensity:'hard'});const r=optimizeWeek(o);assert.equal(r.sessions.length,1);assert.equal(r.reason,'protected-budget');assert.equal(r.sessions[0].group,true);});
+test('missing known load and zero remaining budget prevent automatic additions',()=>{const manual={date:dates[0],manual:true,type:'endurance',durationMinutes:60,protocol:'classic'};const r=optimizeWeek(opts({dates,reserved:[manual],reservedLoadFor:()=>NaN}));assert.equal(r.unknownFixed,1);assert.equal(r.sessions.length,2);assert.equal(optimizeWeek(opts({dates,target:0})).sessions.length,1);});
+for(const weeks of [8,12,16,24])for(const discipline of ['xco','road','gravel'])test('v1.4 simulation '+weeks+' weeks '+discipline,()=>{
+ const plan=createMesocycle({start:'2026-11-30',weeks,baseLoad:300,discipline});let anchor={date:'2026-11-29',ctl:45,atl:45},previous=[],recent=[],hits=0,eligible=0;
+ for(const [index,week] of plan.weeks.entries()){
+  const dates=weekDates(week.start),position=phasePosition(plan.weeks,week),groupIntensity=['easy','mixed','hard'][index%3];
+  const o=opts({dates,phase:week.phase,discipline,index,position,target:week.targetLoad,minutes:index%5===3?[0,45,0,60,0,30,120]:[0,75,150,75,0,60,180],groupIntensity,blocked:boundaryBlocks({dates,previous}),evaluateSchedule:(sessions,protectedSessions)=>evaluateWeekFatigue({anchor,recent,sessions:sessions.map(asLoad),protectedSessions:protectedSessions.map(asLoad),end:dates[6]})});
+  const r=optimizeWeek(o);invariants(r,o);assert.equal(r.sessions.filter(s=>s.group).length,1);if(r.estimatedKnownLoad<=o.target+.01){eligible++;if(r.estimatedKnownLoad>=o.target*.97)hits++;}
+  for(const date of dates){const s=r.sessions.find(s=>s.date===date);anchor={date,...stepFitness(anchor,s?load(s):0)};recent=[...recent,anchor].slice(-7);assert.ok(Number.isFinite(anchor.tsb));}previous=r.sessions;
+ }
+ console.log('v1.4 simulation',weeks,discipline,'target-band',hits+'/'+eligible);
+});

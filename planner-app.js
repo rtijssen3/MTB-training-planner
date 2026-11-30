@@ -5,7 +5,8 @@ import {workoutText} from './src/workouts/export.js';
 import {createCloudSync} from './src/data/cloud-sync.js';
 import {readSnapshot} from './src/data/planner-snapshot.js';
 import {normalizePlannerAvailability,isGroupRide,fixedGroupDates} from './src/core/planner-adapters.js';
-import {proposeSkillWeek} from './src/engine/friel.js';
+import {optimizeWeek} from './src/engine/week-optimizer.js';
+import {evaluateWeekFatigue} from './src/engine/week-fatigue.js';
 import {disciplineTargets,disciplineQualityOrder,phasePosition,phaseAbilityTargets,phaseQualityOrder,normalizeDiscipline,normalizeLimiter,aerobicFocus} from './src/engine/discipline-policy.js';
 import {buildSkillProfile,describeMetric,skillLevel} from './src/engine/skill-profile.js';
 import { raceWeekCount } from './src/engine/event-plan.js';
@@ -23,7 +24,7 @@ import {LEGACY_SELECTION,editorOptions,editorSelection,editorMinimum} from './sr
 import {progressionLevel,candidateSession,boundaryBlocks} from './src/workouts/progression.js';
 import { buildPrivacySafeReport } from './training-analysis-model.js';
 import { deriveAdaptiveWeekPolicy } from './adaptive-week-policy.js';
-import {selectFitnessAnchor,actualLoads,forecastFitness,fitnessCandidateAllowed} from './src/engine/fitness-forecast.js';
+import {selectFitnessAnchor,actualLoads,forecastFitness} from './src/engine/fitness-forecast.js';
 import {renderFitnessForecast} from './src/ui/fitness-forecast.js';
 import {isQuality} from './src/workouts/progression.js';
 import { derivePhaseWorkoutPolicy } from './phase-focus-policy.js';
@@ -496,9 +497,9 @@ function weekWindowStart(){return app.focusedWeek||weekStartOf(today());}
 // or planned Intervals state. Use all actual activity load today, once.
 async function fitnessContext(){
  const now=nowKey(),yesterday=dateKey(addDays(today(),-1));
- const [rows,records]=await Promise.all([fetchIntervalsWellness(yesterday,yesterday),getActivitiesRange(now,now,{force:true})]);
+ const [rows,records]=await Promise.all([fetchIntervalsWellness(dateKey(addDays(today(),-7)),yesterday),getActivitiesRange(now,now,{force:true})]);
  const anchor=selectFitnessAnchor(rows,now),actual=actualLoads(records,now);
- return anchor&&actual?{anchor,actual}:null;
+ return anchor&&actual?{anchor,actual,recent:rows}:null;
 }
 function forecastPlanned(context,before,prepared=[]){
  if(!context)return null;
@@ -563,6 +564,7 @@ function renderWeekCard(host,start,availability){
     if(session){
       const load=info.loads.get(key);
       add(button,'span','l39-session-load',`${fmtMinutes(session.durationMinutes)} · ${load==null?'TSS onbekend':num(load)+' TSS'}`);
+      if(session.planningReason&&!session.manual){button.title=session.planningReason;button.setAttribute('aria-description',session.planningReason);}
     }
     if(key<nowKey())button.disabled=true;
   }
@@ -685,18 +687,22 @@ async function proposeWeek(){
       const prior=forecastPlanned(fitness,weekStart,prepared);
       let fatigueRejected=0;
       const asLoad=s=>({date:s.date,load:exactLoad(s),quality:isQuality(s),recovery:getTemplate(s.templateId)?.category==='recovery'});
-      const allowCandidate=fitness&&prior?(s,existing)=>{const ok=fitnessCandidateAllowed({...fitness,prior,existing:existing.map(asLoad),candidate:asLoad(s),end:dates[6]});if(!ok)fatigueRejected++;return ok;}:null;
-      const result=proposeSkillWeek({dates:weekDates(weekStart),availability:usable,target:groupOnly?0:remainingTarget,
+      const recentHard=feedback.some(r=>r.completed&&r.rating==='hard'&&r.date>=dateKey(addDays(today(),-3))&&r.date<=now);
+      const evaluateSchedule=fitness&&prior?(sessions,protectedSessions)=>evaluateWeekFatigue({...fitness,prior,sessions:sessions.map(asLoad),protectedSessions:protectedSessions.map(asLoad),end:dates[6],recentHard}):null;
+      const result=optimizeWeek({dates:weekDates(weekStart),availability:usable,target:groupOnly?0:remainingTarget,
         maxQuality:groupOnly?0:phasePolicy.maxQualitySessions,blocked:[...new Set([...phasePolicy.blockedQualityDates,...boundary])],
         qualityTypes:phaseQualityOrder(app.plan.discipline,week.phase,app.plan.limiter,seen,position,phaseIndex),phase:week.phase,preferLong:aerobicFocus(app.plan.discipline,week.phase,app.plan.limiter),
-        sessionCandidates:candidates,sessionLoad:exactLoad,allowCandidate,
+        sessionCandidates:candidates,sessionLoad:exactLoad,evaluateSchedule,previous:existing,
+        desiredQuality:groupOnly?0:Math.min(phasePolicy.maxQualitySessions,week.phase==='Base'&&position<.5?1:2),
         fixed:groups,groupIntensity,reserved,restDates,reservedLoadFor:s=>workoutInfo(s,week).load??NaN,groupLoadFor:(durationMinutes,groupIntensity)=>workoutInfo({type:'endurance',group:true,groupIntensity,durationMinutes},week).load??NaN,
         loadFor:(type,durationMinutes)=>{const k=type+':'+durationMinutes;if(!estimates.has(k))estimates.set(k,workoutInfo(candidateSession(type,durationMinutes,levelFor(type),week.phase),week).load??NaN);return estimates.get(k);}
       });
+      fatigueRejected=result.fatigueRejected??0;
       const projection=fitness&&prior?forecastFitness({...fitness,planned:[...prior,...result.sessions.map(asLoad)],end:dates[6]}):null;
-      if(fatigueRejected)warnings.push(`Week ${weekNumber(weekStart)}: Fitness/Fatigue-prognose beperkt intensiteit of extra TSS (${fatigueRejected} kandidaatkeuzes niet passend).`);
+      if(fatigueRejected)warnings.push(`Week ${weekNumber(weekStart)}: Fitness/Fatigue-prognose beperkt intensiteit of extra TSS (${fatigueRejected} complete weekalternatieven niet passend).`);
       if(projection?.some(p=>p.date>=weekStart&&p.tsb<-30))warnings.push(`Week ${weekNumber(weekStart)}: voorspelde Form onder −30 ondanks behoud van vaste/handmatige trainingen; beoordeel herstel en pas deze zo nodig aan.`);
       const budget=groupOnly?0:remainingTarget,shortfall=Math.max(0,budget-result.estimatedKnownLoad);
+      if(!groupOnly)warnings.push(`Week ${weekNumber(weekStart)}: ${result.automaticQuality+result.protectedQuality} geplande kerntraining(en), waarvan ${result.protectedQuality} vast/handmatig; ${result.comparedWeeks??0} complete weekalternatieven vergeleken. ${Math.round((completedLoad+result.estimatedKnownLoad)/week.targetLoad*100)}% van weekdoel inclusief uitgevoerd.`);
       const freeDates=weekDates(weekStart).filter(d=>!result.sessions.some(s=>s.date===d)&&usable[d]?.available_minutes>=15);
       for(const d of dates){const capacity=usable[d]?.available_minutes??0,s=result.sessions.find(x=>x.date===d);
         if(capacity>=120&&!groups.includes(d)&&!reservedDates.has(d)&&capacity-(s?.durationMinutes??0)>=30){
@@ -890,6 +896,7 @@ async function openWorkout(date){
     populateWorkoutTemplates(s?.templateId??(s&&!s.group?LEGACY_SELECTION:''));
     configureWorkoutSelection({preferred:s?.level??1,fit:!s});
     $('l39-workout-capacity').textContent=`${fmtMinutes(capacity)} beschikbaar · ${phase?.phase??'Geen fase'}`;
+    const reason=$('l39-planning-reason');reason.textContent=s?.manual?'Handmatig aangepast · blijft behouden':s?.planningReason||'';reason.hidden=!reason.textContent;
     $('l39-workout-form').querySelector('button[type=submit]').disabled=false;$('l39-delete-workout').hidden=!s;
     status('l39-workout-modal-status','');renderWorkoutPreview();$('l39-workout-dialog').showModal();
   }catch(e){status('l39-plan-status',e.message,'error')}
@@ -999,7 +1006,7 @@ async function saveWorkout(event){
   else{
     const next={...s,type:s.type==='group'?'endurance':s.type,group:s.type==='group'};
     const changed=!previous||['type','group','durationMinutes','protocol','level','prescribedPhase','templateId'].some(k=>previous[k]!==next[k]);
-    const saved={...previous,...next,templateId:next.templateId,level:next.level,manual:changed||previous?.manual===true};if(changed){delete saved.feedback;delete saved.feedbackActivityId;}all.push(saved);
+    const saved={...previous,...next,templateId:next.templateId,level:next.level,manual:changed||previous?.manual===true};if(changed){delete saved.feedback;delete saved.feedbackActivityId;delete saved.planningReason;}all.push(saved);
   }
   storeSessions(start,all,{restDates});$('l39-workout-dialog').close();syncPlanner({automatic:true});
   if(app.activeTab==='calendar')loadCalendar();else if(app.activeTab==='dashboard')loadDashboard();else renderTwoWeeks();

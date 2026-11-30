@@ -68,6 +68,7 @@ const technique=[
 ];
 const recovery=[
  E('easy-spin','Herstel · rustig losrijden',[[1,50]],ALL,ANY,15,60,'recovery'),
+ E('recovery-aerobic','Herstelweek · rustige duur',[[1,55]],ALL,['Recovery'],45,180,'recovery'),
  E('easy-wave','Herstel · lichte variatie',[[1,45],[1,53],[1,48]],ALL,ANY,30,60,'recovery'),
  E('easy-cool','Herstel · ontspannen trappen',[[1,55],[1,47]],ALL,ANY,30,60,'recovery')
 ];
