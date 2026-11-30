@@ -710,7 +710,12 @@ async function proposeWeek(){
         }
       }
       if(result.unknownFixed)warnings.push(`Week ${weekNumber(weekStart)}: een vaste of handmatige workout heeft geen geldige TSS-schatting; geen aanvullende trainingen voorgesteld.`);
-      if(!result.unknownFixed&&shortfall>=1)warnings.push(`Week ${weekNumber(weekStart)}: voorstel ${num(result.estimatedKnownLoad)} / ${num(budget)} TSS (nog ${num(shortfall)} binnen het voorstelbudget). ${freeDates.length?'Geen extra passende sessie binnen beschikbaarheid, resterend TSS-budget en herstelregels.':'Geen verdere passende verlenging binnen workoutlimieten, TSS-budget en herstelregels.'}`);
+      if(!result.unknownFixed&&shortfall>=1){
+        const capacity=Number.isFinite(result.capacityUpperBound)?` Maximale bibliotheekbelasting zonder herstelprognose: ${num(result.capacityUpperBound)} TSS.`:'';
+        const explanation=result.shortfallReason==='capacity'?'De beschikbare tijd, vaste ritten en fase-/niveaukeuzes laten geen 97% toe. Verhoog bij voorkeur de duur/beschikbaarheid, niet de intervalintensiteit.':result.shortfallReason==='recovery-or-search'?'Herstelregels hebben alternatieven afgewezen; de zoekmethode kan ook een beperking zijn.':result.shortfallReason==='search-or-discrete-load'?'Geen passend alternatief gevonden binnen de workoutstappen en zoekruimte.':'Binnen de gekozen TSS-marge of overige randvoorwaarden.';
+        const recovered=Number.isFinite(result.firstPassLoad)&&result.estimatedKnownLoad>result.firstPassLoad+.01?` Extra zoekronde leverde ${num(result.estimatedKnownLoad-result.firstPassLoad)} TSS op.`:'';
+        warnings.push(`Week ${weekNumber(weekStart)}: voorstel ${num(result.estimatedKnownLoad)} / ${num(budget)} TSS (tekort ${num(shortfall)}). ${explanation}${capacity}${recovered}`);
+      }
       if(!result.unknownFixed&&budget<week.targetLoad-completedLoad&&weekStart!==currentWeek)warnings.push(`Week ${weekNumber(weekStart)}: effectief automatisch voorstelbudget ${num(budget)} TSS; mesocycledoel ${num(week.targetLoad)} TSS.`);
       if(result.estimatedKnownLoad>(groupOnly?0:remainingTarget)+.01)warnings.push(`Week ${weekNumber(weekStart)}: vaste/handmatige workouts overschrijden het resterende automatische TSS-budget; ze blijven behouden.`);
       if(groups.length)warnings.push('Groepsrit meegerekend volgens gekozen intensiteitsprofiel; gemengd en zwaar tellen als kwaliteit.');
@@ -732,7 +737,7 @@ async function proposeWeek(){
     if(generation!==app.authGeneration||activePlan!==app.plan)return;
     const replacing=prepared.filter(item=>item.existing.some(s=>s.date>=now&&s.manual!==true));
     const preview=prepared.map(item=>`Week ${weekNumber(item.start)}: mesocycledoel ${num(item.originalTarget)} TSS · automatisch restbudget ${num(item.budget)} TSS · voorstel ${num(item.estimatedLoad)} TSS${item.projection?' · Form min. '+Math.min(...item.projection.filter(p=>p.date>=item.start).map(p=>p.tsb)).toFixed(1):''}\n`+(item.suggestions.length?item.suggestions.map(s=>`${s.date}: ${sessionTitle(s)} · ${s.durationMinutes} min${s.level?' · niveau '+s.level+' ('+(s.manual?'handmatig behouden':item.levels[s.type]?.reason||'standaard')+')':''}`).join('\n'):'Geen aanvullende trainingen')).join('\n\n');
-    if(!window.confirm(`${preview}\n\n${warnings.filter(w=>/Fitness\/Fatigue|voorspelde Form|min benut/.test(w)).join('\n')}\n${replacing.length?'Bestaande automatische toekomstige trainingen worden vervangen. Handmatige wijzigingen blijven behouden. ':''}Voorstel bevestigen?`))return;
+    if(!window.confirm(`${preview}\n\n${warnings.filter(w=>/Fitness\/Fatigue|voorspelde Form|min benut|tekort /.test(w)).join('\n')}\n${replacing.length?'Bestaande automatische toekomstige trainingen worden vervangen. Handmatige wijzigingen blijven behouden. ':''}Voorstel bevestigen?`))return;
     if(generation!==app.authGeneration||activePlan!==app.plan)return;
     for(const item of prepared)storeSessions(item.start,item.merged);
     syncPlanner({automatic:true});
