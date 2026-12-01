@@ -1,4 +1,5 @@
 import {createLocalPlannerStore} from './src/data/local-planner-store.js';
+import {SPORT_LABELS,activitySport,sportTimeStats,calendarDayEntries,calendarDots} from './src/core/sport-presentation.js';
 import {CROSS_TYPES,crossLoad,crossStats,crossSport,matchCross,crossForecastRows,validCrossSession} from './src/core/cross-training.js';
 import {TYPES as FEEDBACK_TYPES,RATINGS,activityMatches,isCyclingActivity,evaluateExecution,recommendLevel,selectRecentSessions} from './src/engine/workout-feedback.js';
 import {formatIntensityMinutes,summarizePlannedLoads,manualWorkoutValidation} from './src/core/workout-display.js';
@@ -61,10 +62,26 @@ function storeSessions(start,items,options){store().storeSessions(start,items,op
 function getSession(date){return store().getSession(date);}
 function crossSessions(start){return store().crossSessions(start);}
 function crossOn(date){return crossSessions(weekStartOf(parseDate(date))).filter(s=>s.date===date);}
-function crossButton(parent,s,matched=null){const b=add(parent,'button','l39-cross-chip '+s.sport);b.type='button';b.dataset.action='cross-edit';b.dataset.crossDate=s.date;b.dataset.crossId=s.id;add(b,'b','',CROSS_TYPES[s.sport]);add(b,'span','',fmtMinutes(s.durationMinutes)+' · '+num(s.load)+' geplande load'+(matched?' · uitgevoerd via Intervals.icu':'') );return b;}
+const SPORT_PATHS={bike:['M5.5 17.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7','M18.5 17.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7','m5.5 14 4-7 4 7h-8','m14 14 4.5-3.5-3-5H13','M8 7h3'],run:['M14 4a2 2 0 1 0 0 .01','m10 21 3-6-4-3 3-5 3 4 4 1','m4 16 5 1 2-3','m5 10 4-4 3 1'],strength:['M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10M3 12h4M17 12h4'],other:['M3 12h4l3-7 4 14 3-7h4']};
+function sportIcon(parent,sport){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.8');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');svg.classList.add('l39-sport-icon','sport-'+sport);for(const d of SPORT_PATHS[sport]||SPORT_PATHS.other){const path=document.createElementNS(ns,'path');path.setAttribute('d',d);svg.append(path);}parent.append(svg);return svg;}
+function sportMark(parent,sport){parent.classList.add('l39-sport-card','sport-'+sport);parent.dataset.sport=sport;}
+function titleWithIcon(parent,sport,title,done=false){const row=add(parent,'div','l39-sport-title');sportIcon(row,sport);add(row,'b','',title);if(done){const mark=add(row,'span','l39-sport-check','✓');mark.setAttribute('aria-label','Uitgevoerd');}return row;}
+function dashboardCard(parent,date,sport,title,info,action,ids={}){const b=add(parent,'button','l39-upcoming-card');b.type='button';b.dataset.action=action;Object.assign(b.dataset,ids);sportMark(b,sport);const dateEl=add(b,'div','l39-upcoming-date');add(dateEl,'strong','',prettyDate(date).split(' ')[0]);add(dateEl,'small','',WEEKDAYS[weekDates(weekStartOf(parseDate(date))).indexOf(date)]);sportIcon(b,sport);const content=add(b,'div','l39-upcoming-body');add(content,'strong','',title);add(content,'small','',info);add(b,'span','l39-upcoming-arrow','›');return b;}
+function crossButton(parent,s,matched=null){const b=add(parent,'button','l39-cross-chip '+s.sport);b.type='button';b.dataset.action='cross-edit';b.dataset.crossDate=s.date;b.dataset.crossId=s.id;sportMark(b,s.sport);titleWithIcon(b,s.sport,CROSS_TYPES[s.sport],!!matched);add(b,'span','',fmtMinutes(s.durationMinutes)+' · '+num(s.load)+' load');return b;}
 function crossAdd(parent,date){const b=add(parent,'button','l39-cross-add','+ Overige training');b.type='button';b.dataset.action='cross-add';b.dataset.crossDate=date;return b;}
+function trainingAdd(parent,date,compact=false){const b=add(parent,'button',compact?'l39-training-add compact':'l39-training-add',compact?'+':'+ Training toevoegen');b.type='button';b.dataset.action='training-add';b.dataset.addDate=date;b.setAttribute('aria-label','Training toevoegen · '+prettyDate(date));return b;}
+function openTrainingPicker(date){if(!app.userId||date<nowKey()||app.proposing||app.savingWorkout)return;$('l39-add-date').min=nowKey();$('l39-add-date').value=date;$('l39-add-dialog').showModal();}
+function chooseTraining(sport){const dialog=$('l39-add-dialog'),field=$('l39-add-date'),date=field.value;if(!dialog.open||!app.userId||!field.checkValidity()||date<nowKey()){field.reportValidity();return;}dialog.close();if(sport==='bike')openWorkout(date);else openCross(date,null,sport);}
+function renderSportStats(parent,bike,cross,actual,{compact=false,failed=false}={}){
+ const stats=sportTimeStats(bike,cross,actual),total=stats.reduce((v,s)=>({done:v.done+s.done,planned:v.planned+s.planned,missing:v.missing||s.missingMinutes}),{done:0,planned:0,missing:false});
+ const host=add(parent,'div','l39-sport-stats'+(compact?' compact':''));
+ if(!compact){const header=add(host,'div','l39-sport-stat-head');add(header,'strong','','Trainingstijd');add(header,'small','','Uitgevoerd / gepland');}
+ for(const s of stats){const item=add(host,'div','l39-sport-stat sport-'+s.sport);item.dataset.sport=s.sport;const line=add(item,'div','l39-sport-stat-line');sportIcon(line,s.sport);if(!compact)add(line,'span','',SPORT_LABELS[s.sport]);add(line,'strong','',(failed?'—':fmtMinutes(s.done)+(s.missingMinutes?' + ?':''))+' / '+fmtMinutes(s.planned));if(!compact){const track=add(item,'div','l39-sport-track'),fill=add(track,'div','l39-sport-fill');fill.style.width=(failed?0:s.planned?Math.min(100,100*s.done/s.planned):s.done?100:0)+'%';if(s.sport!=='bike')add(item,'small','l39-sport-load',`${failed?'—':num(s.actualLoad)+(s.missingLoad?' + ?':'')} / ${num(s.plannedLoad)} load`);}}
+ const foot=add(host,'div','l39-sport-stat-total');add(foot,'span','','Totale tijd');add(foot,'strong','',(failed?'—':fmtMinutes(total.done)+(total.missing?' + ?':''))+' / '+fmtMinutes(total.planned));
+ return host;
+}
 let crossEditor=null;
-function openCross(date,id=null){if(!app.userId||app.proposing||app.savingWorkout)return;const start=weekStartOf(parseDate(date)),old=id?crossSessions(start).find(s=>s.id===id):null;if(id&&!old)return;crossEditor={date,start,id,generation:app.authGeneration};$('l39-cross-title').textContent=prettyDate(date)+' · Overige training';$('l39-cross-sport').value=old?.sport||'run';$('l39-cross-duration').value=old?.durationMinutes??30;$('l39-cross-load').value=old?.load??crossLoad('run',30);$('l39-cross-delete').hidden=!old;status('l39-cross-status','');$('l39-cross-dialog').showModal();}
+function openCross(date,id=null,sport='run'){if(!app.userId||app.proposing||app.savingWorkout)return;const start=weekStartOf(parseDate(date)),old=id?crossSessions(start).find(s=>s.id===id):null;if(id&&!old)return;crossEditor={date,start,id,generation:app.authGeneration};$('l39-cross-title').textContent=prettyDate(date)+' · Overige training';$('l39-cross-sport').value=old?.sport||sport;$('l39-cross-duration').value=old?.durationMinutes??(sport==='strength'?45:30);$('l39-cross-load').value=old?.load??crossLoad(sport,Number($('l39-cross-duration').value));$('l39-cross-delete').hidden=!old;status('l39-cross-status','');$('l39-cross-dialog').showModal();}
 function crossDefaults(resetDuration=false){const sport=$('l39-cross-sport').value;if(resetDuration)$('l39-cross-duration').value=sport==='run'?30:45;$('l39-cross-load').value=crossLoad(sport,Number($('l39-cross-duration').value));}
 function refreshCrossView(){if(app.activeTab==='calendar')loadCalendar();else if(app.activeTab==='dashboard')loadDashboard();else renderTwoWeeks();syncPlanner({automatic:true});}
 function saveCross(event){event.preventDefault();const e=crossEditor;if(!e||!app.userId||e.generation!==app.authGeneration||app.proposing)return;const item={id:e.id||crypto.randomUUID(),date:e.date,sport:$('l39-cross-sport').value,durationMinutes:Number($('l39-cross-duration').value),load:Number($('l39-cross-load').value)};if(!validCrossSession(item,weekDates(e.start))){status('l39-cross-status','Kies een geldige duur en load.','error');return;}store().storeCrossSessions(e.start,[...crossSessions(e.start).filter(s=>s.id!==item.id),item]);$('l39-cross-dialog').close();refreshCrossView();}
@@ -181,7 +198,8 @@ async function loadDashboard(){
     $('l39-week-footnote').textContent=`${finished.length} uitgevoerde activiteiten · ${planned.items.length} geplande trainingen`+
       (completed.missing?` · ${completed.missing} activiteiten zonder load`: '')+
       (!week?' · Stel een weekdoel in via Plan overview.':indicative?' · Weekdoel indicatief overgenomen uit de eerste mesocycleweek.':'');
-    const cross=crossSessions(start),matched=matchCross(cross,finished),extra=crossStats(cross),actualExtra=sumKnownLoads(finished.filter(a=>crossSport(a)).map(a=>({load:a.trainingLoad})));$('l39-cross-dashboard').textContent=`Overige trainingen: ${fmtMinutes(extra.minutes)} gepland · ${num(extra.load)} geplande load · ${num(actualExtra.total)} uitgevoerd${actualExtra.missing?' + ?':''} · buiten fiets-TSS`; 
+    const cross=crossSessions(start),matched=matchCross(cross,finished);
+    const sportHost=$('l39-cross-dashboard');sportHost.replaceChildren();renderSportStats(sportHost,planned.items,cross,finished);
     const upcoming=$('l39-upcoming');upcoming.replaceChildren();
     app.dashboardRecords=finished;
     const future=dates.filter(d=>d>=nowKey()&&!finished.some(a=>a.date===d&&isCyclingActivity(a)));
@@ -189,16 +207,14 @@ async function loadDashboard(){
       const session=getSession(key);
       const fixed=fixedLabel(available[key]?.workout);
       if(!session&&(!fixed||!(available[key]?.available_minutes>0)||store().manualRestDates(start).includes(key)))continue;
-      const button=htmlNode('button','l39-upcoming-card');button.type='button';button.dataset.action='workout';button.dataset.date=key;
-      const dateEl=add(button,'div','l39-upcoming-date');add(dateEl,'strong','',prettyDate(key).split(' ')[0]);add(dateEl,'small','',WEEKDAYS[weekDates(start).indexOf(key)]);
-      const content=add(button,'div','l39-upcoming-body');add(content,'strong','',session?(sessionTitle(session)):fixed);
-      const info=session?workoutInfo(session,week):{load:null};add(content,'small','',session?`${fmtMinutes(session.durationMinutes)} · ${info.load===null?'load onbekend':num(info.load)+' geschatte TSS'}`:'Vaste activiteit · open om een workout te maken');
-      add(button,'span','l39-upcoming-arrow','›');upcoming.appendChild(button);
+      const info=session?workoutInfo(session,week):{load:null};
+      dashboardCard(upcoming,key,'bike',session?sessionTitle(session):fixed,session?`${fmtMinutes(session.durationMinutes)} · ${info.load===null?'load onbekend':num(info.load)+' geschatte TSS'}`:'Vaste activiteit · open om een workout te maken','workout',{date:key});
     }
-    for(const s of cross.filter(s=>s.date>=nowKey()&&!matched.has(s.id))){const b=crossButton(upcoming,s);b.prepend(htmlNode('small','l39-caption',prettyDate(s.date)+' · '+WEEKDAYS[dates.indexOf(s.date)]));}
+    for(const s of cross.filter(s=>s.date>=nowKey()&&!matched.has(s.id)))dashboardCard(upcoming,s.date,s.sport,CROSS_TYPES[s.sport],fmtMinutes(s.durationMinutes)+' · '+num(s.load)+' load','cross-edit',{crossDate:s.date,crossId:s.id});
     [...upcoming.children].sort((a,b)=>(a.dataset.date||a.dataset.crossDate||'').localeCompare(b.dataset.date||b.dataset.crossDate||'')).forEach(b=>upcoming.appendChild(b));
     if(!upcoming.children.length){const empty=add(upcoming,'p','l39-caption','Er zijn deze week nog geen komende trainingen gepland.');
       const b=add(upcoming,'button','l39-secondary','Open Plan overview');b.type='button';b.dataset.action='go-plan';}
+    trainingAdd(upcoming,nowKey());
     renderCompletedWorkouts(finished,week);
     $('l39-dashboard-body').hidden=false;
     status('l39-dashboard-status',app.startupIssue,app.startupIssue?'error':'');
@@ -209,10 +225,11 @@ async function loadDashboard(){
 function renderCompletedWorkouts(activities,week){
   const host=$('l39-completed-workouts');host.replaceChildren();
   for(const a of [...activities].sort((x,y)=>y.date.localeCompare(x.date))){
-    const card=add(host,'article','l39-completed-card'),top=add(card,'button','l39-upcoming-card l39-completed-top'),date=add(top,'div','l39-upcoming-date');top.type='button';
+    const card=add(host,'article','l39-completed-card'),top=add(card,'button','l39-upcoming-card l39-completed-top'),date=add(top,'div','l39-upcoming-date');top.type='button';const sport=activitySport(a);sportMark(top,sport);
     add(date,'strong','',prettyDate(a.date).split(' ')[0]);add(date,'small','',WEEKDAYS[weekDates(weekStartOf(parseDate(a.date))).indexOf(a.date)]);
-    const content=add(top,'div','l39-upcoming-body');add(content,'strong','',a.name);add(content,'small','',`${fmtMinutes(a.durationMinutes)} · ${num(a.trainingLoad)} ${isCyclingActivity(a)?'TSS':'load'}`);
+    sportIcon(top,sport);const content=add(top,'div','l39-upcoming-body');add(content,'strong','',a.name);add(content,'small','',`${fmtMinutes(a.durationMinutes)} · ${num(a.trainingLoad)} ${isCyclingActivity(a)?'TSS':'load'}`);
     const done=add(top,'span','l39-upcoming-arrow','›');done.setAttribute('aria-hidden','true');
+    if(sport!=='bike'){top.dataset.action='completed';top.dataset.date=a.date;top.dataset.activityId=a.id;top.setAttribute('aria-label','Activiteitsdetails · '+a.name);continue;}
     const expanded=add(card,'div','l39-completed-expanded');expanded.hidden=true;
     const session=getSession(a.date),rides=activityMatches(session,activities),linked=!!session&&rides.length===1&&rides[0].id===a.id;
     const info=linked?workoutInfo(session,week):null;
@@ -294,94 +311,70 @@ async function loadCalendar(){
   }catch(e){if(generation!==app.authGeneration)return;app.activityError=e.message;renderCalendar(rows,[],m,true);
     status('l39-calendar-status',`Uitgevoerde activiteiten konden niet worden geladen: ${e.message}`,'error');}
 }
-function renderCalendar(rows,activities,currentMonth,failed=false){
-  const host=$('l39-calendar-grid');host.replaceChildren();
-  const byDate=new Map();for(const a of activities){if(!byDate.has(a.date))byDate.set(a.date,[]);byDate.get(a.date).push(a)}
-  for(const row of rows){
-    const {week:phase,indicative}=effectivePlanWeek(app.plan,row.start,weekStartOf(today()));const stat=weekSessionStats(row.start);
-    const section=htmlNode('div','l39-cal-week');
-    const band=htmlNode('div',`l39-week-phase ${(phase?.phase||'').toLowerCase()}`);
-    band.style.display=phase&&row.end>=nowKey()?'flex':'none';
-    add(band,'span','',`${phase?.phase??''} · ${app.plan?.name??''}`);
-    add(band,'span','',`Geplande weekload ${phase?.targetLoad??'—'}${indicative?' (indicatief)':''}`);
-    const line=htmlNode('div','l39-cal-row');
-    const summary=add(line,'div','l39-week-meta');add(summary,'strong','',`Week ${row.number}`);
-    add(summary,'small','',`${prettyDate(row.start)} – ${prettyDate(row.end)}`);
-    const weekExecuted=activities.filter(a=>a.date>=row.start&&a.date<=row.end);
-    const total=sumKnownLoads(weekExecuted.filter(isCyclingActivity).map(a=>({load:a.trainingLoad})));const cross=crossSessions(row.start),extra=crossStats(cross),matches=matchCross(cross,weekExecuted.filter(a=>a.date<=nowKey()));
-    add(summary,'small','',failed?'Uitgevoerd: niet beschikbaar':`Uitgevoerd: ${num(total.total)}${total.missing?'*':''}`);
-    if(phase)add(summary,'em','',`Doel: ${phase.targetLoad}${indicative?' (indicatief)':''}`);
-    if(stat.items.length)add(summary,'small','',`Workouts: ${num(stat.total)} TSS${stat.missing?' + '+stat.missing+' onbekend':''}`);
-    if(cross.length)add(summary,'small','',`Overig: ${fmtMinutes(extra.minutes)} · ${num(extra.load)} load`);
-    for(const day of row.days){
-      const d=parseDate(day),dateCell=add(line,'div','l39-cal-day');
-      if(day===nowKey())dateCell.classList.add('today');
-      if(d.getMonth()!==currentMonth)dateCell.classList.add('outside');
-      const head=add(dateCell,'div','l39-cal-day-header');add(head,'strong','',String(d.getDate()));add(head,'span','',WEEKDAYS[row.days.indexOf(day)]);
-      const done=byDate.get(day)||[];
-      for(const activity of done.slice(0,2)){
-        const b=add(dateCell,'button','l39-activity-chip');b.type='button';b.dataset.action='completed';b.dataset.date=day;b.dataset.activityId=activity.id;
-        add(b,'b','',activity.name);add(b,'span','',`${fmtMinutes(activity.durationMinutes)} · ${activity.trainingLoad??'—'} load`);
-      }
-      if(done.length>2)add(dateCell,'small','l39-caption',`+${done.length-2} activiteiten`);
-      const session=getSession(day);
-      if(session){const b=add(dateCell,'button','l39-planned-chip');b.type='button';b.dataset.action='workout';b.dataset.date=day;
-        add(b,'b','',sessionTitle(session));
-        const info=workoutInfo(session,phase);add(b,'span','',`${fmtMinutes(session.durationMinutes)} · ${info.load===null?'TSS —':num(info.load)+' TSS'}`);
-      }else if(day>=nowKey()){
-        const b=add(dateCell,'button','l39-cal-empty','+ Plan');b.type='button';b.dataset.action='workout';b.dataset.date=day;
-      }
-      for(const s of cross.filter(x=>x.date===day))if(!matches.has(s.id))crossButton(dateCell,s);else crossButton(dateCell,s,matches.get(s.id));
-      if(day>=nowKey())crossAdd(dateCell,day);
-    }
-    section.append(band,line);host.appendChild(section);
-  }
-  renderMobileCalendar(rows,activities,currentMonth,failed);
+function calendarEntry(parent,entry,date,phase,mobile=false){
+ const a=entry.actual,s=entry.planned,sport=entry.sport,b=add(parent,'button',a?'l39-activity-chip':sport==='bike'?'l39-planned-chip':'l39-cross-chip '+sport);
+ b.type='button';sportMark(b,sport);b.classList.add('l39-calendar-entry',entry.status);b.dataset.status=entry.status;
+ if(a){b.dataset.action='completed';b.dataset.date=date;b.dataset.activityId=a.id;}
+ else if(sport==='bike'){b.dataset.action='workout';b.dataset.date=date;if(date<nowKey())b.disabled=true;}
+ else{b.dataset.action='cross-edit';b.dataset.crossDate=date;b.dataset.crossId=s.id;}
+ const title=a?a.name:sport==='bike'?sessionTitle(s):mobile?CROSS_TYPES[sport]:sport==='strength'?'Krachttraining':'Joggen';
+ const load=a?a.trainingLoad:sport==='bike'?workoutInfo(s,phase).load:s.load;
+ titleWithIcon(b,sport,title,!!a);add(b,'span','l39-entry-meta',fmtMinutes(a?a.durationMinutes:s.durationMinutes)+' · '+num(load)+' '+(sport==='bike'?'TSS':'load')+(mobile?(a?' · Uitgevoerd':' · Gepland'):''));
+ b.title=title+' · '+(a?'Uitgevoerd':'Gepland');
+ return b;
 }
-
-
-// Compact calendar is a second presentation of the same saved sessions and actual loads.
+function renderCalendar(rows,activities,currentMonth,failed=false){
+ const host=$('l39-calendar-grid');host.replaceChildren();
+ const byDate=new Map();for(const a of activities)if(a.date<=nowKey()){if(!byDate.has(a.date))byDate.set(a.date,[]);byDate.get(a.date).push(a);}
+ for(const row of rows){
+   const {week:phase,indicative}=effectivePlanWeek(app.plan,row.start,weekStartOf(today())),stat=weekSessionStats(row.start),cross=crossSessions(row.start);
+   const section=htmlNode('div','l39-cal-week'),band=htmlNode('div',`l39-week-phase ${(phase?.phase||'').toLowerCase()}`);
+   band.style.display=phase&&row.end>=nowKey()?'flex':'none';add(band,'span','',`${phase?.phase??''} · ${app.plan?.name??''}`);add(band,'span','',`Geplande weekload ${phase?.targetLoad??'—'}${indicative?' (indicatief)':''}`);
+   const line=htmlNode('div','l39-cal-row'),summary=add(line,'div','l39-week-meta');add(summary,'strong','',`Week ${row.number}`);add(summary,'small','',`${prettyDate(row.start)} – ${prettyDate(row.end)}`);
+   const weekExecuted=activities.filter(a=>a.date>=row.start&&a.date<=row.end&&a.date<=nowKey()),total=sumKnownLoads(weekExecuted.filter(isCyclingActivity).map(a=>({load:a.trainingLoad})));
+   add(summary,'small','',failed?'Uitgevoerd: niet beschikbaar':`Uitgevoerd: ${num(total.total)} TSS${total.missing?'*':''}`);if(phase)add(summary,'em','',`Doel: ${phase.targetLoad}${indicative?' (indicatief)':''}`);
+   if(stat.items.length)add(summary,'small','',`Workouts: ${num(stat.total)} TSS${stat.missing?' + '+stat.missing+' onbekend':''}`);
+   if(stat.items.length||cross.length||weekExecuted.length)renderSportStats(summary,stat.items,cross,weekExecuted,{compact:true,failed});
+   for(const day of row.days){
+     const d=parseDate(day),cell=add(line,'div','l39-cal-day');if(day===nowKey())cell.classList.add('today');if(d.getMonth()!==currentMonth)cell.classList.add('outside');
+     const head=add(cell,'div','l39-cal-day-header');add(head,'strong','',String(d.getDate()));add(head,'span','',WEEKDAYS[row.days.indexOf(day)]);
+     const entries=calendarDayEntries({date:day,bike:getSession(day),cross,actual:byDate.get(day)||[],today:nowKey()});
+     for(const entry of entries)calendarEntry(cell,entry,day,phase);
+     if(day>=nowKey())trainingAdd(cell,day,true);
+   }
+   section.append(band,line);host.append(section);
+ }
+ renderMobileCalendar(rows,activities,currentMonth,failed);
+}
 function renderMobileCalendar(rows,activities,currentMonth,failed=false){
-  const host=$('l39-mobile-calendar');host.replaceChildren();
-  const days=rows.flatMap(r=>r.days),currentDays=days.filter(d=>parseDate(d).getMonth()===currentMonth);
-  if(!currentDays.includes(app.selectedCalendarDate))app.selectedCalendarDate=currentDays.includes(nowKey())?nowKey():currentDays[0];
-  const byDate=new Map();for(const a of activities){if(!byDate.has(a.date))byDate.set(a.date,[]);byDate.get(a.date).push(a);}
-  const grid=add(host,'div','l39-mobile-month');
-  for(const label of WEEKDAYS)add(grid,'span','l39-mobile-weekday',label);
-  const details=htmlNode('section','l39-mobile-details');
-  function select(date){
-    app.selectedCalendarDate=date;for(const b of grid.querySelectorAll('button')){const selected=b.dataset.date===date;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));}
-    details.replaceChildren();const row=rows.find(r=>r.days.includes(date));if(!row)return;
-    const {week,indicative}=effectivePlanWeek(app.plan,row.start,weekStartOf(today())),stat=weekSessionStats(row.start);
-    const done=sumKnownLoads(activities.filter(a=>isCyclingActivity(a)&&a.date>=row.start&&a.date<=row.end).map(a=>({load:a.trainingLoad})));
-    add(details,'h3','',`Week ${row.number}`);
-    const stats=add(details,'div','l39-mobile-week-stats');
-    for(const [label,value,cls] of [['Uitgevoerde workouts',failed?'—':num(done.total)+(done.missing?' + ?':''),'done'],['Geplande workouts',stat.items.length?num(stat.total)+(stat.missing?' + ?':''):'—','planned'],['Weekdoel',week?num(week.targetLoad):'—','goal']]){
-      const cell=add(stats,'div',cls);add(cell,'small','',label);add(cell,'strong','',value);add(cell,'small','','TSS');
-    }
-    if(indicative)add(details,'p','l39-caption','Weekdoel indicatief.');
-    if(failed)add(details,'p','l39-caption','Uitgevoerde workouts niet beschikbaar.');
-    add(details,'h3','',prettyDate(date));
-    for(const a of byDate.get(date)||[]){
-      const b=add(details,'button','l39-activity-chip');b.type='button';b.dataset.action='completed';b.dataset.date=date;b.dataset.activityId=a.id;
-      add(b,'b','',a.name);add(b,'span','',`${fmtMinutes(a.durationMinutes)} · ${a.trainingLoad??'—'} ${isCyclingActivity(a)?'TSS':'load'} · Uitgevoerd`);
-    }
-    const s=getSession(date);
-    if(s){const b=add(details,'button','l39-planned-chip');b.type='button';b.dataset.action='workout';b.dataset.date=date;const info=workoutInfo(s,week);add(b,'b','',sessionTitle(s));add(b,'span','',`${fmtMinutes(s.durationMinutes)} · ${info.load===null?'—':num(info.load)} TSS · Gepland`);if(date<nowKey())b.disabled=true;}
-    else if(!(byDate.get(date)||[]).length&&!crossOn(date).length)add(details,'p','l39-caption','Geen geplande of uitgevoerde workouts.');
-    const cross=crossSessions(row.start),matched=matchCross(cross,activities.filter(a=>a.date<=nowKey())),extra=crossStats(cross);if(cross.length)add(details,'p','l39-caption',`Overig deze week: ${fmtMinutes(extra.minutes)} · ${num(extra.load)} load`);for(const x of cross.filter(s=>s.date===date))crossButton(details,x,matched.get(x.id));if(date>=nowKey())crossAdd(details,date);
-    if(!s&&date>=nowKey()){const b=add(details,'button','l39-secondary','+ Plan');b.type='button';b.dataset.action='workout';b.dataset.date=date;}
-  }
-  for(const date of days){
-    const d=parseDate(date),b=add(grid,'button','l39-mobile-day');b.type='button';b.dataset.date=date;
-    if(d.getMonth()!==currentMonth)b.classList.add('outside');if(date===nowKey())b.classList.add('today');
-    add(b,'span','l39-mobile-date',d.getDate());const dots=add(b,'span','l39-mobile-dots');
-    const done=(byDate.get(date)||[]).length,planned=!!getSession(date)||crossOn(date).length>0;
-    if(done)add(dots,'i','l39-mobile-dot done');if(planned)add(dots,'i','l39-mobile-dot planned');
-    b.setAttribute('aria-label',`${date}${done?', uitgevoerd':''}${planned?', gepland':''}`);b.addEventListener('click',()=>select(date));
-  }
-  const legend=add(host,'div','l39-mobile-legend');for(const [label,cls] of [['Uitgevoerde workouts','done'],['Geplande workouts','planned']]){const item=add(legend,'span');add(item,'i','l39-mobile-dot '+cls);item.append(document.createTextNode(' '+label));}
-  host.append(details);select(app.selectedCalendarDate);
+ const host=$('l39-mobile-calendar');host.replaceChildren();
+ const days=rows.flatMap(r=>r.days),currentDays=days.filter(d=>parseDate(d).getMonth()===currentMonth);
+ if(!currentDays.includes(app.selectedCalendarDate))app.selectedCalendarDate=currentDays.includes(nowKey())?nowKey():currentDays[0];
+ const byDate=new Map();for(const a of activities)if(a.date<=nowKey()){if(!byDate.has(a.date))byDate.set(a.date,[]);byDate.get(a.date).push(a);}
+ const weekCross=new Map(rows.map(r=>[r.start,crossSessions(r.start)]));
+ const entriesFor=date=>calendarDayEntries({date,bike:getSession(date),cross:weekCross.get(weekStartOf(parseDate(date)))||[],actual:byDate.get(date)||[],today:nowKey()});
+ const grid=add(host,'div','l39-mobile-month');for(const label of WEEKDAYS)add(grid,'span','l39-mobile-weekday',label);
+ const details=htmlNode('section','l39-mobile-details');
+ function select(date){
+   app.selectedCalendarDate=date;for(const b of grid.querySelectorAll('button')){const selected=b.dataset.date===date;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));}
+   details.replaceChildren();const row=rows.find(r=>r.days.includes(date));if(!row)return;
+   const {week,indicative}=effectivePlanWeek(app.plan,row.start,weekStartOf(today())),stat=weekSessionStats(row.start),cross=weekCross.get(row.start)||[],weekActual=activities.filter(a=>a.date>=row.start&&a.date<=row.end&&a.date<=nowKey());
+   const done=sumKnownLoads(weekActual.filter(isCyclingActivity).map(a=>({load:a.trainingLoad})));add(details,'h3','',`Week ${row.number}`);
+   const stats=add(details,'div','l39-mobile-week-stats');for(const [label,value,cls] of [['Uitgevoerde workouts',failed?'—':num(done.total)+(done.missing?' + ?':''),'done'],['Geplande workouts',stat.items.length?num(stat.total)+(stat.missing?' + ?':''):'—','planned'],['Weekdoel',week?num(week.targetLoad):'—','goal']]){const cell=add(stats,'div',cls);add(cell,'small','',label);add(cell,'strong','',value);add(cell,'small','','TSS');}
+   if(indicative)add(details,'p','l39-caption','Weekdoel indicatief.');if(failed)add(details,'p','l39-caption','Uitgevoerde workouts niet beschikbaar.');
+   if(stat.items.length||cross.length||weekActual.length)renderSportStats(details,stat.items,cross,weekActual,{compact:true,failed});
+   add(details,'h3','',prettyDate(date));const entries=entriesFor(date);for(const entry of entries)calendarEntry(details,entry,date,week,true);
+   if(!entries.length)add(details,'p','l39-caption','Geen geplande of uitgevoerde workouts.');if(date>=nowKey())trainingAdd(details,date);
+ }
+ for(const date of days){
+   const d=parseDate(date),b=add(grid,'button','l39-mobile-day');b.type='button';b.dataset.date=date;if(d.getMonth()!==currentMonth)b.classList.add('outside');if(date===nowKey())b.classList.add('today');
+   add(b,'span','l39-mobile-date',d.getDate());const dots=add(b,'span','l39-mobile-dots'),markers=calendarDots(entriesFor(date));
+   for(const marker of markers)add(dots,'i','l39-mobile-dot sport-'+marker.sport+' '+marker.status);
+   b.setAttribute('aria-label',date+markers.map(m=>', '+SPORT_LABELS[m.sport]+' '+(m.status==='done'?'uitgevoerd':'gepland')).join(''));b.addEventListener('click',()=>select(date));
+ }
+ const legend=add(host,'div','l39-mobile-legend');for(const sport of ['bike','run','strength']){const item=add(legend,'span','sport-'+sport);sportIcon(item,sport);item.append(document.createTextNode(' '+SPORT_LABELS[sport]));}
+ const statusLegend=add(host,'div','l39-mobile-legend status');for(const [label,cls] of [['Uitgevoerde workouts','done'],['Geplande workouts','planned']]){const item=add(statusLegend,'span');add(item,'i','l39-mobile-dot sport-other '+cls);item.append(document.createTextNode(' '+label));}
+ host.append(details);select(app.selectedCalendarDate);
 }
 
 // PLAN OVERVIEW ---------------------------------------------------
@@ -581,7 +574,7 @@ function renderWeekCard(host,start,availability){
         (manualRest?'Rust':key<nowKey()?'—':mins>0&&availability[key]?.workout?fixedLabel(availability[key].workout):'+ Training'));
     button.type='button';button.dataset.action='workout';button.dataset.date=key;
     if(session){
-      const load=info.loads.get(key);
+      const load=info.loads.get(key);sportMark(button,'bike');sportIcon(button,'bike');
       add(button,'span','l39-session-load',`${fmtMinutes(session.durationMinutes)} · ${load==null?'TSS onbekend':num(load)+' TSS'}`);
       if(session.planningReason&&!session.manual){button.title=session.planningReason;button.setAttribute('aria-description',session.planningReason);}
     }
@@ -1091,6 +1084,8 @@ function openCompleted(date,id){
   ]){
     const row=add(details,'div','l39-activity-row');add(row,'span','',label);add(row,'strong','',value);
   }
+  const linked=calendarDayEntries({date,bike:getSession(date),cross:crossOn(date),actual:[...new Map(all.filter(x=>x.date===date).map(x=>[x.id,x])).values()],today:nowKey()}).find(e=>e.actual?.id===id)?.planned;
+  if(linked?.sport){const note=add(details,'p','l39-caption',`Gepland: ${fmtMinutes(linked.durationMinutes)} · ${num(linked.load)} load`);const edit=add(details,'button','l39-secondary','Geplande training bewerken');edit.type='button';edit.addEventListener('click',()=>{$('l39-activity-dialog').close();openCross(date,linked.id);});}
   $('l39-activity-dialog').showModal();
 }
 
@@ -1100,6 +1095,8 @@ function handleActions(event){
   if(action==='go-plan')setTab('plan');
   if(action==='workout')openWorkout(target.dataset.date);
   if(action==='cross-add')openCross(target.dataset.crossDate);
+  if(action==='training-add')openTrainingPicker(target.dataset.addDate);
+  if(action==='choose-sport')chooseTraining(target.dataset.sport);
   if(action==='cross-edit')openCross(target.dataset.crossDate,target.dataset.crossId);
   if(action==='completed')openCompleted(target.dataset.date,target.dataset.activityId);
   if(action==='availability')openAvailability(target.dataset.week);

@@ -144,3 +144,27 @@ html{background:var(--bg)}body.l39-body{margin:0!important;background:var(--bg)!
 
 /* Cross training is independent of cycling time and workout chips. */
 .l39-cross-chip{display:flex;flex-direction:column;text-align:left;gap:3px;max-width:100%;width:100%;min-width:0;padding:7px;border:1px solid currentColor;border-left:3px solid #269b72;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer;overflow-wrap:anywhere}.l39-cross-chip.strength{border-left-color:#d99145}.l39-cross-chip b{font-size:.77rem}.l39-cross-chip span{font-size:.7rem;opacity:.8}.l39-cross-add{font:inherit;font-size:.7rem;background:transparent;color:inherit;border:0;text-align:left;padding:5px 0;white-space:normal;cursor:pointer}.l39-week-day .l39-cross-chip,.l39-cal-day .l39-cross-chip{margin-top:4px}.l39-upcoming .l39-cross-chip{margin-top:4px}#l39-cross-form{display:grid;gap:12px}#l39-cross-form label{display:grid;gap:6px}
+
+/* v1.5.1: sport identity and status are separate, in both themes. */
+.sport-bike{--sport:#4285df}.sport-run{--sport:#269b72}.sport-strength{--sport:#d99145}.sport-other{--sport:#929bad}
+[data-theme=light] .sport-bike{--sport:#2364b4}[data-theme=light] .sport-run{--sport:#157650}[data-theme=light] .sport-strength{--sport:#9c5b10}[data-theme=light] .sport-other{--sport:#64748b}
+.l39-sport-icon{width:20px;height:20px;flex:0 0 20px;color:var(--sport);vertical-align:middle}
+.l39-body .l39-upcoming-card.l39-sport-card{border-left:3px solid var(--sport);box-sizing:border-box;min-height:77px}
+.l39-upcoming-card .l39-sport-icon{width:23px;height:23px;flex-basis:23px}
+.l39-sport-title{display:flex;align-items:center;gap:4px;min-width:0;width:100%}.l39-sport-title b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.l39-sport-title .l39-sport-icon{width:14px;height:14px;flex-basis:14px}.l39-sport-check{flex:none;color:var(--sport);font-weight:800}
+.l39-body :is(.l39-activity-chip,.l39-planned-chip,.l39-cross-chip).l39-sport-card{background:var(--surface2);color:var(--text)!important;border:1px solid var(--line);border-left:3px solid var(--sport);border-radius:7px;box-sizing:border-box}
+.l39-body .l39-calendar-entry.planned{border-left-style:dashed}.l39-body .l39-calendar-entry.done{border-left-style:solid}
+.l39-cal-day .l39-calendar-entry{width:100%;padding:5px;gap:3px;margin:0;font-size:10px;min-height:36px}.l39-cal-day .l39-entry-meta{font-size:10px;white-space:normal;overflow-wrap:anywhere}
+.l39-mobile-details .l39-calendar-entry{width:100%;padding:10px;min-height:52px;margin:0}.l39-mobile-details .l39-sport-title b{font-size:13px;white-space:normal}.l39-mobile-details .l39-sport-title .l39-sport-icon{width:20px;height:20px;flex-basis:20px}.l39-mobile-details .l39-entry-meta{font-size:12px}
+.l39-training-add{border:1px dashed var(--line);border-radius:7px;background:transparent;color:var(--text);font:inherit;font-size:12px;padding:8px;cursor:pointer;width:100%}.l39-training-add.compact{font-size:17px;font-weight:600;line-height:1;padding:2px;min-height:22px;border:0;margin-top:auto}
+.l39-training-add:hover{border-color:var(--accent);color:var(--accent)}.l39-add-sports{display:grid;gap:8px;margin:12px 0}.l39-add-sports button{border-left:3px solid var(--sport);text-align:left}
+.l39-sport-stats{display:grid;gap:9px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px;color:var(--text)}
+.l39-sport-stat-head,.l39-sport-stat-line,.l39-sport-stat-total{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.l39-sport-stat-head small,.l39-sport-load{font-size:11px;color:var(--muted)}.l39-sport-stat-line span{flex:1;font-size:12px}.l39-sport-stat-line strong,.l39-sport-stat-total strong{font-size:12px;white-space:nowrap}
+.l39-sport-track{height:5px;margin:4px 0 0;border-radius:4px;background:var(--line);overflow:hidden}.l39-sport-fill{height:100%;background:var(--sport);border-radius:4px}.l39-sport-load{display:block;text-align:right}
+.l39-sport-stat-total{padding-top:6px;border-top:1px solid var(--line);font-size:12px}.l39-sport-stats.compact{gap:4px;margin-top:5px;padding-top:5px}.l39-sport-stats.compact .l39-sport-icon{width:13px;height:13px;flex-basis:13px}.l39-sport-stats.compact .l39-sport-stat-line strong,.l39-sport-stats.compact .l39-sport-stat-total strong{font-size:10px}.l39-sport-stats.compact .l39-sport-stat-total{flex-wrap:wrap;font-size:10px;gap:2px}.l39-mobile-details .l39-sport-stats.compact{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.l39-mobile-details .l39-sport-stats.compact .l39-sport-stat-line{flex-wrap:wrap;justify-content:center}.l39-mobile-details .l39-sport-stats.compact .l39-sport-stat-total{grid-column:1/-1}
+.l39-mobile-dots{gap:2px;flex-wrap:wrap;max-width:100%}.l39-mobile-dot{box-sizing:border-box;width:6px;height:6px;border:1.5px solid var(--sport)}.l39-mobile-dot.done{background:var(--sport)}.l39-mobile-dot.planned{background:transparent}
+.l39-mobile-legend{gap:8px;margin:8px 0}.l39-mobile-legend span{display:inline-flex;align-items:center;gap:3px}.l39-mobile-legend .l39-sport-icon{width:14px;height:14px;flex-basis:14px}.l39-mobile-legend.status{margin-top:0}
+.l39-session-button.sport-bike .l39-sport-icon{display:inline-block;width:14px;height:14px;margin:0 3px;vertical-align:middle}
+@media(max-width:600px){.l39-upcoming-card.l39-sport-card{gap:8px;padding:10px}.l39-upcoming-card .l39-upcoming-date{width:54px;flex-basis:54px}.l39-upcoming-card .l39-sport-icon{width:20px;height:20px;flex-basis:20px}}
