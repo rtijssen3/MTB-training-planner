@@ -61,7 +61,7 @@ function storeSessions(start,items,options){store().storeSessions(start,items,op
 function getSession(date){return store().getSession(date);}
 function crossSessions(start){return store().crossSessions(start);}
 function crossOn(date){return crossSessions(weekStartOf(parseDate(date))).filter(s=>s.date===date);}
-function crossButton(parent,s,matched=null){const b=add(parent,'button','l39-cross-chip '+s.sport);b.type='button';b.dataset.action='cross-edit';b.dataset.crossDate=s.date;b.dataset.crossId=s.id;add(b,'b','',CROSS_TYPES[s.sport]);add(b,'span','',fmtMinutes(s.durationMinutes)+' · '+num(s.load)+' load'+(matched?' · gekoppeld':'') );return b;}
+function crossButton(parent,s,matched=null){const b=add(parent,'button','l39-cross-chip '+s.sport);b.type='button';b.dataset.action='cross-edit';b.dataset.crossDate=s.date;b.dataset.crossId=s.id;add(b,'b','',CROSS_TYPES[s.sport]);add(b,'span','',fmtMinutes(s.durationMinutes)+' · '+num(s.load)+' geplande load'+(matched?' · uitgevoerd via Intervals.icu':'') );return b;}
 function crossAdd(parent,date){const b=add(parent,'button','l39-cross-add','+ Overige training');b.type='button';b.dataset.action='cross-add';b.dataset.crossDate=date;return b;}
 let crossEditor=null;
 function openCross(date,id=null){if(!app.userId||app.proposing||app.savingWorkout)return;const start=weekStartOf(parseDate(date)),old=id?crossSessions(start).find(s=>s.id===id):null;if(id&&!old)return;crossEditor={date,start,id,generation:app.authGeneration};$('l39-cross-title').textContent=prettyDate(date)+' · Overige training';$('l39-cross-sport').value=old?.sport||'run';$('l39-cross-duration').value=old?.durationMinutes??30;$('l39-cross-load').value=old?.load??crossLoad('run',30);$('l39-cross-delete').hidden=!old;status('l39-cross-status','');$('l39-cross-dialog').showModal();}
@@ -195,7 +195,8 @@ async function loadDashboard(){
       const info=session?workoutInfo(session,week):{load:null};add(content,'small','',session?`${fmtMinutes(session.durationMinutes)} · ${info.load===null?'load onbekend':num(info.load)+' geschatte TSS'}`:'Vaste activiteit · open om een workout te maken');
       add(button,'span','l39-upcoming-arrow','›');upcoming.appendChild(button);
     }
-    for(const s of cross.filter(s=>s.date>=nowKey()&&!matched.has(s.id)))crossButton(upcoming,s);
+    for(const s of cross.filter(s=>s.date>=nowKey()&&!matched.has(s.id))){const b=crossButton(upcoming,s);b.prepend(htmlNode('small','l39-caption',prettyDate(s.date)+' · '+WEEKDAYS[dates.indexOf(s.date)]));}
+    [...upcoming.children].sort((a,b)=>(a.dataset.date||a.dataset.crossDate||'').localeCompare(b.dataset.date||b.dataset.crossDate||'')).forEach(b=>upcoming.appendChild(b));
     if(!upcoming.children.length){const empty=add(upcoming,'p','l39-caption','Er zijn deze week nog geen komende trainingen gepland.');
       const b=add(upcoming,'button','l39-secondary','Open Plan overview');b.type='button';b.dataset.action='go-plan';}
     renderCompletedWorkouts(finished,week);
