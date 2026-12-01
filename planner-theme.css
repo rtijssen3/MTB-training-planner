@@ -168,3 +168,26 @@ html{background:var(--bg)}body.l39-body{margin:0!important;background:var(--bg)!
 .l39-mobile-legend{gap:8px;margin:8px 0}.l39-mobile-legend span{display:inline-flex;align-items:center;gap:3px}.l39-mobile-legend .l39-sport-icon{width:14px;height:14px;flex-basis:14px}.l39-mobile-legend.status{margin-top:0}
 .l39-session-button.sport-bike .l39-sport-icon{display:inline-block;width:14px;height:14px;margin:0 3px;vertical-align:middle}
 @media(max-width:600px){.l39-upcoming-card.l39-sport-card{gap:8px;padding:10px}.l39-upcoming-card .l39-upcoming-date{width:54px;flex-basis:54px}.l39-upcoming-card .l39-sport-icon{width:20px;height:20px;flex-basis:20px}}
+
+/* Compact phone calendar: retain 44px date targets and neutral TSS values. */
+@media(max-width:600px){
+ .l39-mobile-month{gap:1px}
+ .l39-mobile-weekday{padding:4px 0}
+ .l39-body .l39-mobile-day{min-height:44px;gap:2px;padding:2px 0}
+ .l39-mobile-date{width:28px;height:28px}
+ .l39-mobile-legend{font-size:10px;gap:7px;margin:5px 0;line-height:1.3}
+ .l39-mobile-legend.status{margin:0 0 7px}
+ .l39-mobile-details{padding-top:8px;gap:6px}
+ .l39-mobile-week-heading{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+ .l39-mobile-week-heading h3,.l39-mobile-day-heading{margin:0;font-size:15px;line-height:1.25}
+ .l39-mobile-week-heading small{font-size:11px;color:var(--muted)}
+ .l39-mobile-week-stats{gap:5px;padding:0 0 6px;border-bottom:1px solid var(--line)}
+ .l39-mobile-week-stats>div{gap:2px}
+ .l39-mobile-week-stats small{font-size:11px;line-height:1.3}
+ .l39-mobile-week-stats strong{font-size:21px;line-height:1.2}
+ .l39-mobile-details .l39-sport-stats.compact{margin:0;padding:0;border-top:0;gap:5px}
+ .l39-mobile-details .l39-sport-stats.compact .l39-sport-stat-line{gap:3px;flex-wrap:wrap}
+ .l39-mobile-details .l39-sport-stats.compact .l39-sport-stat-total{padding-top:4px;font-size:11px}
+ .l39-mobile-details .l39-calendar-entry{padding:7px 9px;min-height:44px;gap:2px}
+ .l39-mobile-details .l39-training-add{min-height:44px;padding:6px}
+}
