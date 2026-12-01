@@ -1,4 +1,4 @@
-# MTB Training Planner — v1.4.0
+# MTB Training Planner — v1.5 development
 Dutch cycling planner for XCO, road and gravel. Vanilla JavaScript + Vite; Supabase authentication and persistence; Intervals.icu integration.
 
 ## Local development
@@ -28,3 +28,6 @@ Existing Supabase availability migrations 002–006 remain unchanged. Apply 007 
 
 ## v1.4.0
 The optimizer compares complete seven-day schedules with a bounded deterministic beam, prefers 45–75 minute quality slots and longer aerobic slots, and targets 97–100% of the remaining weekly load. It protects completed/fixed/manual sessions and checks modeled fatigue over the full week. The search is approximate, not a proof of global optimality. No additional database migration is required. When the initial search misses 97%, an expanded search compares more library options and reports capacity or recovery constraints. The physiological thresholds are coaching heuristics, not validated individual limits.
+
+## Cross training (v1.5)
+Manual jogging and upper-body strength sessions coexist with the one cycling session per day. Weekly bicycle targets, completed cycling load and availability exclude other sports. Planned cross sessions use 45 load/h for running and 20/session for strength, editable. Forecast input uses 100% run and 50% strength load for ATL only; historical CTL/ATL anchors remain imported from Intervals.icu and depend on its sport settings. Same-day sport matching uses duration proximity, one-to-one, to avoid duplicate planned/actual input. Past unmatched planned sessions are not treated as actual. Optional crossSessions arrays within each week are preserved by v1.5; older clients can discard them when rewriting weeks, so do not edit the same cloud plan with an older client during preview. No schema migration.

@@ -141,3 +141,6 @@ html{background:var(--bg)}body.l39-body{margin:0!important;background:var(--bg)!
 
 /* Keep native iOS date controls inside their grid tracks. */
 #l39-plan-dialog .l39-form-grid>label{min-width:0;max-width:100%}#l39-plan-dialog .l39-form-grid input[type=date]{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none}#l39-plan-dialog .l39-form-grid input[type=date]::-webkit-date-and-time-value{min-width:0;text-align:left}
+
+/* Cross training is independent of cycling time and workout chips. */
+.l39-cross-chip{display:flex;flex-direction:column;text-align:left;gap:3px;max-width:100%;width:100%;min-width:0;padding:7px;border:1px solid currentColor;border-left:3px solid #269b72;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer;overflow-wrap:anywhere}.l39-cross-chip.strength{border-left-color:#d99145}.l39-cross-chip b{font-size:.77rem}.l39-cross-chip span{font-size:.7rem;opacity:.8}.l39-cross-add{font:inherit;font-size:.7rem;background:transparent;color:inherit;border:0;text-align:left;padding:5px 0;white-space:normal;cursor:pointer}.l39-week-day .l39-cross-chip,.l39-cal-day .l39-cross-chip{margin-top:4px}.l39-upcoming .l39-cross-chip{margin-top:4px}#l39-cross-form{display:grid;gap:12px}#l39-cross-form label{display:grid;gap:6px}

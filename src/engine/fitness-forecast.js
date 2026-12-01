@@ -11,9 +11,9 @@ export function selectFitnessAnchor(rows,today){
  const row=Array.isArray(rows)?rows.find(r=>r.date===yesterday&&good(r.ctl)&&good(r.atl)):null;
  return row?{date:yesterday,ctl:row.ctl,atl:row.atl,tsb:row.ctl-row.atl}:null;
 }
-export function stepFitness(state,load,settings=DEFAULT_LOAD_MODEL){
- if(!good(state?.ctl)||!good(state?.atl)||!good(load)||!Number.isFinite(settings.ctlDays)||settings.ctlDays<=0||!Number.isFinite(settings.atlDays)||settings.atlDays<=0)throw Error('Onbekende belasting of fitnessgegevens.');
- const ctl=state.ctl+(load-state.ctl)*(-Math.expm1(-1/settings.ctlDays));
+export function stepFitness(state,load,settings=DEFAULT_LOAD_MODEL,fitnessLoad=load){
+ if(!good(state?.ctl)||!good(state?.atl)||!good(load)||!good(fitnessLoad)||!Number.isFinite(settings.ctlDays)||settings.ctlDays<=0||!Number.isFinite(settings.atlDays)||settings.atlDays<=0)throw Error('Onbekende belasting of fitnessgegevens.');
+ const ctl=state.ctl+(fitnessLoad-state.ctl)*(-Math.expm1(-1/settings.ctlDays));
  const atl=state.atl+(load-state.atl)*(-Math.expm1(-1/settings.atlDays));
  return {ctl,atl,tsb:ctl-atl};
 }
@@ -28,10 +28,10 @@ export function forecastFitness({anchor,end,actual=new Map(),planned=[],settings
  const days=(utc(end)-utc(anchor.date))/dayMs;
  if(days<0||days>56)return null;
  const byDate=new Map();
- for(const s of planned){if(s.date<=anchor.date||s.date>end||actual.has(s.date))continue;if(!good(s.load))return null;byDate.set(s.date,(byDate.get(s.date)||0)+s.load);}
+ for(const s of planned){if(s.date<=anchor.date||s.date>end||actual.has(s.date)&&!s.supplemental)continue;const fitness=s.fitnessLoad??s.load;if(!good(s.load)||!good(fitness))return null;const prev=byDate.get(s.date)||{load:0,fitness:0};byDate.set(s.date,{load:prev.load+s.load,fitness:prev.fitness+fitness});}
  let state={ctl:anchor.ctl,atl:anchor.atl,tsb:anchor.ctl-anchor.atl};
  const result=[{date:anchor.date,...state,load:null,actual:true}];
- for(let i=1;i<=days;i++){const date=shift(anchor.date,i),load=actual.has(date)?actual.get(date):byDate.get(date)||0;if(!good(load))return null;state=stepFitness(state,load,settings);result.push({date,...state,load,actual:actual.has(date)});}
+ for(let i=1;i<=days;i++){const date=shift(anchor.date,i),base=actual.has(date)?actual.get(date):0,extra=byDate.get(date)||{load:0,fitness:0},load=base+extra.load;if(!good(base)||!good(load))return null;state=stepFitness(state,load,settings,base+extra.fitness);result.push({date,...state,load,actual:actual.has(date)});}
  return result;
 }
 // Candidate evaluates the entire remaining week, including protected group/manual

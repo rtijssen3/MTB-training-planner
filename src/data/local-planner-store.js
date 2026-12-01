@@ -1,4 +1,5 @@
 import {migrateDiscipline} from '../engine/discipline-policy.js';
+import {validCrossSession} from '../core/cross-training.js';
 import {addDays,dateKey,monday,migrateLegacyPlan,parseDate,weekStartOf,weekDates,validSession} from '../../planner-model.js';
 // Keep historical browser keys unchanged so existing plans survive the release.
 export function createLocalPlannerStore(storage,user,clock=()=>new Date()){
@@ -20,8 +21,10 @@ export function createLocalPlannerStore(storage,user,clock=()=>new Date()){
   const dates=weekDates(start);
   return raw.sessions.filter(s=>validSession(s,dates)).map(s=>({...s,type:s.type==='group'?'endurance':s.type,group:!!s.group||s.type==='group',protocol:s.protocol||'classic'}));
  }
- return {readPlan,sessions,manualRestDates,getSession:date=>sessions(weekStartOf(parseDate(date))).find(s=>s.date===date)||null,
+ function crossSessions(start){const raw=read(workoutKey(start),null),dates=weekDates(start);return Array.isArray(raw?.crossSessions)?raw.crossSessions.filter(s=>validCrossSession(s,dates)):[];}
+ function storeCrossSessions(start,items){const dates=weekDates(start);if(items.some(s=>!validCrossSession(s,dates))||new Set(items.map(s=>s.id)).size!==items.length)throw Error('Ongeldige aanvullende training.');const raw=read(workoutKey(start),null)??{version:1,start,sessions:[]};if(items.length)raw.crossSessions=items;else delete raw.crossSessions;storage.setItem(workoutKey(start),JSON.stringify(raw));}
+ return {readPlan,sessions,crossSessions,storeCrossSessions,manualRestDates,getSession:date=>sessions(weekStartOf(parseDate(date))).find(s=>s.date===date)||null,
  savePlan:plan=>storage.setItem(planKey,JSON.stringify(plan)),
- storeSessions:(start,items,{restDates=manualRestDates(start)}={})=>{const days=weekDates(start),dates=[...new Set(restDates)].filter(d=>days.includes(d)&&!items.some(s=>s.date===d));storage.setItem(workoutKey(start),JSON.stringify({version:1,start,sessions:items,...(dates.length?{manualRestDates:dates}:{})}));},
+ storeSessions:(start,items,{restDates=manualRestDates(start)}={})=>{const days=weekDates(start),dates=[...new Set(restDates)].filter(d=>days.includes(d)&&!items.some(s=>s.date===d));const cross=crossSessions(start);storage.setItem(workoutKey(start),JSON.stringify({version:1,start,sessions:items,...(dates.length?{manualRestDates:dates}:{}),...(cross.length?{crossSessions:cross}:{})}));},
  localAvailability:()=>read(availabilityKey,{}),setLocalAvailability:data=>storage.setItem(availabilityKey,JSON.stringify(data))};
 }
