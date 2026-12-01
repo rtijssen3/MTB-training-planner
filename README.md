@@ -1,4 +1,4 @@
-# MTB Training Planner — v1.5.1 development
+# MTB Training Planner — v1.5.1
 Dutch cycling planner for XCO, road and gravel. Vanilla JavaScript + Vite; Supabase authentication and persistence; Intervals.icu integration.
 
 ## Local development
@@ -36,3 +36,5 @@ After deployment, refresh older tabs and installed web apps before enabling clou
 
 ## v1.5.1 visual refinement
 Shared sport identity for dashboard and calendars, planned/actual time per sport, compact desktop calendar and colored filled/open mobile dots. Matched actual activities replace the planned visual entry, not its stored record; editing a matched cross session is available from the actual activity details. Calendar and dashboard use one sport chooser; Plan overview retains its direct cycling and supplemental editing controls. No training engine, load policy or database schema changes.
+
+Mobile week summaries use neutral TSS colors, short labels, reduced spacing and 44px minimum date targets.
