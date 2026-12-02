@@ -587,7 +587,7 @@ function renderWeekCard(host,start,availability,actual={records:[],failed:false}
           if(generation!==app.authGeneration||view!==app.renderNumber||!completed.isConnected)return;
           const report=buildPrivacySafeReport([detail]).activities[0];
           const kind=classifyCompletedRide(report?.date===ride.date?report:null);
-          label.textContent=kind.label;completed.title=[ride.name,kind.reason,kind.sourceClass?'Intervals.icu: '+kind.sourceClass:''].filter(Boolean).join(' · ');
+          label.textContent=kind.label;if(kind.sourceClass&&kind.sourceClass!==kind.label)add(completed,'span','l39-plan-state','ICU: '+kind.sourceClass);completed.title=[ride.name,kind.reason,kind.sourceClass?'Intervals.icu: '+kind.sourceClass:''].filter(Boolean).join(' · ');
         }).catch(()=>{if(generation===app.authGeneration&&view===app.renderNumber&&completed.isConnected)label.textContent='Trainingstype onbekend';});
       }
       if(session)add(day,'small','l39-plan-original','Plan: '+sessionTitle(session)+' · '+num(info.loads.get(key))+' TSS');
