@@ -10,6 +10,7 @@ export function classifyCompletedRide(a) {
   const nativeLabels={base:['base','Base'],polarized:['mixed','Polarized'],pyramidal:['mixed','Pyramidal'],threshold:['threshold','Threshold'],hiit:['mixed','HIIT'],unique:['mixed','Unique'],recovery:['recovery','Herstel'],endurance:['endurance','Duurtraining'],tempo:['tempo','Tempo'],sweetspot:['sweetspot','Sweet spot'],vo2max:['vo2max','VO₂max'],sprint:['sprint','Sprint'],anaerobic:['mixed','Anaeroob']};
   const result=(type,label,reason)=>({type,label,reason,indicators:signals,sourceClass:source});
   const native=()=>nativeLabels[nativeKey]?result(...nativeLabels[nativeKey],'Classificatie van Intervals.icu.'):result('unknown','Trainingstype onbekend','Onvoldoende gegevens voor classificatie.');
+  if(['recovery','endurance','tempo','sweetspot','vo2max','sprint'].includes(nativeKey))return native();
   if(e.measurement!=='power')return native();
   const z=a.zMinutes,total=Object.values(z).reduce((s,n)=>s+n,0);
   if(!total)return native();
