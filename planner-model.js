@@ -199,3 +199,17 @@ export function remainingWeekLoad(targetLoad, completedActivities, weekStart, to
     targetReached: missing === 0 && completed >= target
   };
 }
+
+/** Bike-only week display. The caller supplies normalized cycling records or null
+ * when retrieval failed; historical planned rides never count as completed.
+ */
+export function planOverviewProgress({dates,today,actual,planned}) {
+  const valid=new Set(dates);
+  const completed=[...new Map((actual??[]).filter(a=>valid.has(a.date)&&a.date<=today).map(a=>[a.id,a])).values()];
+  const occupied=new Set(completed.map(a=>a.date));
+  const done=sumKnownLoads(completed.map(a=>({load:a.trainingLoad})));
+  const remaining=sumKnownLoads(planned.filter(s=>valid.has(s.date)&&s.date>=today&&!occupied.has(s.date)));
+  const actualKnown=actual!==null||dates[0]>today;
+  const projected=actualKnown&&!done.missing&&!remaining.missing?done.total+remaining.total:null;
+  return {done,remaining,actualKnown,projected};
+}
