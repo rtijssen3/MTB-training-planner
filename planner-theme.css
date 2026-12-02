@@ -191,3 +191,12 @@ html{background:var(--bg)}body.l39-body{margin:0!important;background:var(--bg)!
  .l39-mobile-details .l39-calendar-entry{padding:7px 9px;min-height:44px;gap:2px}
  .l39-mobile-details .l39-training-add{min-height:44px;padding:6px}
 }
+
+/* Plan overview: explicit state, independent of workout/sport category. */
+.l39-body .l39-week-day .l39-session-button.l39-plan-actual,.l39-body .l39-week-day .l39-cross-chip.l39-plan-actual{background:rgba(22,163,74,.12);border-color:#26945b;color:var(--text);border-left:3px solid #26945b}
+.l39-body .l39-week-day .l39-session-button.l39-plan-future{background:rgba(37,99,235,.10);border-color:#628cde;color:var(--text);border-left:3px solid #628cde}
+.l39-body .l39-week-day .l39-session-button.l39-plan-missed{background:transparent;border-color:var(--line);color:var(--muted);opacity:.85}
+.l39-plan-state,.l39-provider-class,.l39-original-plan{display:block;font-size:10px;font-weight:400;line-height:1.35;overflow-wrap:anywhere;white-space:normal}
+.l39-original-plan,.l39-provider-class{color:var(--muted)}
+.l39-plan-actual-label{overflow-wrap:anywhere;white-space:normal}
+.l39-plan-done-total{font-weight:600}.l39-plan-remaining-total{font-weight:600}
