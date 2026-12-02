@@ -200,3 +200,5 @@ html{background:var(--bg)}body.l39-body{margin:0!important;background:var(--bg)!
 .l39-original-plan,.l39-provider-class{color:var(--muted)}
 .l39-plan-actual-label{overflow-wrap:anywhere;white-space:normal}
 .l39-plan-done-total{font-weight:600}.l39-plan-remaining-total{font-weight:600}
+
+.l39-plan-progress{display:flex;width:100%;min-width:100px;height:7px;overflow:hidden;border-radius:6px;background:var(--line)}.l39-plan-progress .done{background:#26945b}.l39-plan-progress .planned{background:#628cde}
