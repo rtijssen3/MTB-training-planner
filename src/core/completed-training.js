@@ -5,10 +5,14 @@ import { evidenceForActivity } from '../../training-decision-model.js';
 export function classifyCompletedRide(a) {
   if (!a) return {type:'unknown',label:'Trainingstype onbekend',reason:'Geen activiteitsdetails'};
   const e=evidenceForActivity(a), signals=e.indicators;
-  const result=(type,label,reason)=>({type,label,reason,indicators:signals});
-  if(e.measurement!=='power')return result('unknown','Trainingstype onbekend','Geen volledige vermogenszones; hartslag en load zijn geen bewijs voor een specifieke FTP-training.');
+  const source=typeof a.class==='string'&&a.class.trim()?a.class.trim():null;
+  const nativeKey=source?.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const nativeLabels={base:['base','Base'],polarized:['mixed','Polarized'],pyramidal:['mixed','Pyramidal'],threshold:['threshold','Threshold'],hiit:['mixed','HIIT'],unique:['mixed','Unique'],recovery:['recovery','Herstel'],endurance:['endurance','Duurtraining'],tempo:['tempo','Tempo'],sweetspot:['sweetspot','Sweet spot'],vo2max:['vo2max','VO₂max'],sprint:['sprint','Sprint'],anaerobic:['mixed','Anaeroob']};
+  const result=(type,label,reason)=>({type,label,reason,indicators:signals,sourceClass:source});
+  const native=()=>nativeLabels[nativeKey]?result(...nativeLabels[nativeKey],'Classificatie van Intervals.icu.'):result('unknown','Trainingstype onbekend','Onvoldoende gegevens voor classificatie.');
+  if(e.measurement!=='power')return native();
   const z=a.zMinutes,total=Object.values(z).reduce((s,n)=>s+n,0);
-  if(!total)return result('unknown','Trainingstype onbekend','Geen gemeten zonetijd.');
+  if(!total)return native();
   const intervals=(a.intervalSummary||[]).filter(i=>Number.isFinite(i?.intensity)&&Number.isFinite(i?.durationMin));
   const vo2=signals.includes('repeated-vo2-like-intervals-observed');
   const threshold=signals.includes('repeated-threshold-like-intervals-observed');
@@ -29,7 +33,7 @@ export function classifyCompletedRide(a) {
     if(z.Z1/total>=.8&&z.Z3+z.Z4+z.Z5+z.Z6+z.Z7<5)return result('recovery','Herstelachtig','Minstens 80% in Z1 en minder dan 5 min boven Z2.');
     return result('endurance','Duurtraining','Minstens 80% in Z1–Z2 zonder duidelijk intensief patroon.');
   }
-  return result('mixed','Gemengde training','Vermogensverdeling zonder eenduidig dominant patroon.');
+  return nativeLabels[nativeKey]?native():result('mixed','Gemengde training','Vermogensverdeling zonder eenduidig dominant patroon.');
 }
 
 // A missing activity feed is not a zero-load week. Exclude all historical plans,
