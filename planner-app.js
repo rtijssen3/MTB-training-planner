@@ -33,7 +33,7 @@ import {isQuality} from './src/workouts/progression.js';
 import { derivePhaseWorkoutPolicy } from './phase-focus-policy.js';
 import {
   WEEKDAYS,dateKey,parseDate,addDays,monday,weekDates,weekStartOf,weekNumber,
-  monthWeeks,intervalChunks,createMesocycle,weekFor,effectivePlanWeek,typeLabel,sumKnownLoads,proposalAvailability,mergeFutureSessions,remainingWeekLoad
+  monthWeeks,intervalChunks,createMesocycle,weekFor,effectivePlanWeek,typeLabel,sumKnownLoads,proposalAvailability,mergeFutureSessions,remainingWeekLoad,planOverviewProgress
 } from './planner-model.js';
 
 const $=id=>document.getElementById(id);
@@ -572,7 +572,7 @@ async function labelPlanActuals(host,records,generation,view){
 }
 function renderWeekCard(host,start,availability,actual){
   const keys=weekDates(start),{week:planWeek,indicative}=effectivePlanWeek(app.plan,start,weekStartOf(today())),info=weekSessionStats(start),container=add(host,'section','l39-week-card');
-  const finished=(actual??[]).filter(a=>keys.includes(a.date)&&a.date<=nowKey()),bikeActual=finished.filter(isCyclingActivity),occupied=new Set(bikeActual.map(a=>a.date));
+  const finished=(actual??[]).filter(a=>keys.includes(a.date)&&a.date<=nowKey()),bikeActual=finished.filter(isCyclingActivity);
   const head=add(container,'div','l39-week-card-head');
   const title=add(head,'div');
   add(title,'h3','',`Week ${weekNumber(start)} · ${prettyDate(keys[0])} – ${prettyDate(keys[6])}`);
@@ -613,13 +613,13 @@ function renderWeekCard(host,start,availability,actual){
   const foot=add(container,'div','l39-week-footer');
   add(foot,'span','',`Beschikbaar: ${fmtMinutes(keys.reduce((s,k)=>s+(availability[k]?.available_minutes??0),0))}`);
   const totals=add(foot,'div','l39-week-load-summary');
-  const done=sumKnownLoads(bikeActual.map(a=>({load:a.trainingLoad}))),remaining=sumKnownLoads(info.items.filter(s=>s.date>=nowKey()&&!occupied.has(s.date)).map(s=>({load:info.loads.get(s.date)})));
+  const {done,remaining,actualKnown,projected}=planOverviewProgress({dates:keys,today:nowKey(),actual:actual===null?null:bikeActual,planned:info.items.map(s=>({date:s.date,load:info.loads.get(s.date)}))});
   const fmtLoad=s=>num(s.total)+(s.missing?' + ?':'');
-  add(totals,'small','l39-plan-done-total','Uitgevoerd: '+(actual===null&&start<=nowKey()?'onbekend':fmtLoad(done)+' TSS'));
+  add(totals,'small','l39-plan-done-total','Uitgevoerd: '+(!actualKnown?'onbekend':fmtLoad(done)+' TSS'));
   add(totals,'small','l39-plan-remaining-total','Nog gepland: '+fmtLoad(remaining)+' TSS');
-  const known=(actual!==null||start>nowKey())&&!done.missing&&!remaining.missing,projected=done.total+remaining.total;
+  const known=projected!==null;
   add(totals,'strong','',known?'Verwacht totaal: '+num(projected)+' TSS':'Verwacht totaal: onbekend');
-  if(known&&planWeek?.targetLoad){const delta=planWeek.targetLoad-projected;add(totals,'small','',delta>0?'Nog '+num(delta)+' TSS tot doel':delta<0?num(-delta)+' TSS boven doel':'Weekdoel bereikt inclusief plan');}
+  if(known&&planWeek?.targetLoad){const delta=planWeek.targetLoad-projected;add(totals,'small','',delta>0?'Nog '+num(delta)+' TSS tot doel':delta<0?num(-delta)+' TSS boven doel':'Weekdoel bereikt inclusief plan');const track=add(totals,'div','l39-plan-progress');const completed=add(track,'span','done'),planned=add(track,'span','planned');completed.style.width=Math.max(0,Math.min(100,100*done.total/planWeek.targetLoad))+'%';planned.style.width=Math.max(0,Math.min(100-parseFloat(completed.style.width),100*remaining.total/planWeek.targetLoad))+'%';track.setAttribute('role','img');track.setAttribute('aria-label',Math.round(100*done.total/planWeek.targetLoad)+'% uitgevoerd; '+Math.round(100*projected/planWeek.targetLoad)+'% inclusief plan');}
   if(actual===null&&start<=nowKey())add(totals,'small','l39-capacity-warning','Intervals.icu niet beschikbaar; uitvoering niet bevestigd.');
   const extra=crossStats(crossSessions(start));if(extra.minutes)add(totals,'small','',`Overig: ${fmtMinutes(extra.minutes)} · ${num(extra.load)} load · totale tijd ${fmtMinutes(extra.minutes+info.items.reduce((n,s)=>n+s.durationMinutes,0))}`);
 }
@@ -1146,7 +1146,7 @@ function handleActions(event){
 }
 function registerListeners(){
   // Refresh only while the dashboard is visible, never interrupt an open evaluation.
-  const refreshVisible=()=>{if(app.userId&&app.activeTab==='dashboard'&&!document.hidden&&!document.querySelector('.l39-inline-evaluation:not([hidden])')&&!document.querySelector('dialog[open]'))void loadDashboard();};
+  const refreshVisible=()=>{if(!app.userId||document.hidden||document.querySelector('dialog[open]')||app.proposing||app.savingWorkout)return;if(app.activeTab==='dashboard'&&!document.querySelector('.l39-inline-evaluation:not([hidden])'))void loadDashboard();else if(app.activeTab==='plan'&&!app.focusedWeek)void renderTwoWeeks();};
   document.addEventListener('visibilitychange',refreshVisible);window.setInterval(refreshVisible,60000);
   for(const button of document.querySelectorAll('[data-tab]'))button.addEventListener('click',()=>setTab(button.dataset.tab));
   $('l39-settings-link').addEventListener('click',()=>setTab('settings'));
