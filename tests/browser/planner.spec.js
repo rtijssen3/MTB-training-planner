@@ -45,7 +45,7 @@ test('proposal retains fixed group, includes estimated TSS, and manual zero-day 
  await expect(page.locator('#l39-plan-status')).toContainText('trainingen voorgesteld');
  const group=page.locator('.l39-week-card').first().locator('button[data-date="2026-11-29"]');
  await expect(group).toContainText('Groepsrit');
- await expect(page.locator('.l39-week-load-summary strong').first()).toHaveText(/^Workouts: \d+ TSS$/);
+ await expect(page.locator('.l39-week-load-summary strong').first()).toHaveText(/^Verwacht totaal: \d+ TSS$/);
  await expect(page.locator('.l39-week-card').first().locator('.l39-session-load').first()).toContainText('TSS');
  await page.locator('.l39-week-card').first().locator('button[data-date="2026-11-27"]').click();
  await expect(page.locator('#l39-workout-dialog')).toBeVisible();
@@ -179,3 +179,33 @@ test('v1.5.1 unified add, sport cards, deduplicated actuals and mobile sport dot
 test('v1.5.1 calendar weekly TSS metrics use neutral text in both themes',async({page})=>{await login(page);await plan(page);await page.locator('[data-tab=calendar]').click();await page.setViewportSize({width:390,height:844});const stats=page.locator('.l39-mobile-week-stats');await expect(stats).toBeVisible();for(let i=0;i<2;i++){const colors=await stats.locator('strong').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).color));expect(colors).toHaveLength(3);expect(new Set(colors).size).toBe(1);const textColor=await stats.evaluate(el=>{const probe=document.createElement('span');probe.style.color='var(--text)';el.append(probe);const value=getComputedStyle(probe).color;probe.remove();return value;});expect(colors[0]).toBe(textColor);await page.locator('#theme-toggle').click();}});
 
 test('v1.5.1 compact mobile week summary and usable date targets',async({page})=>{await login(page);await plan(page);await page.locator('[data-tab=calendar]').click();for(const width of [320,390]){await page.setViewportSize({width,height:844});const stats=page.locator('.l39-mobile-week-stats');await expect(stats).toBeVisible();await expect(page.locator('.l39-mobile-week-heading')).toContainText('Fiets-TSS');await expect(stats.locator('small')).toHaveText(['Uitgevoerd','Gepland','Weekdoel']);const sizes=await page.locator('#l39-mobile-calendar').evaluate(el=>({summary:el.querySelector('.l39-mobile-week-stats').getBoundingClientRect().height,date:el.querySelector('.l39-mobile-day').getBoundingClientRect().height,overflow:el.scrollWidth>el.clientWidth+1}));expect(sizes.summary).toBeLessThan(65);expect(sizes.date).toBeGreaterThanOrEqual(44);expect(sizes.overflow).toBe(false);}});
+
+test('v1.5.2 Plan Overview shows actual HR and power types, original plan and totals',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await login(page);await plan(page);
+ const card=page.locator('.l39-week-card').first();
+ await card.locator('button[data-date="2026-11-25"]').click();
+ await page.locator('#l39-workout-type').selectOption('endurance');
+ await page.locator('#l39-workout-duration').fill('60');
+ await page.locator('#l39-workout-form button[type=submit]').click();
+ await expect(page.locator('#l39-workout-dialog')).not.toBeVisible();
+ await page.locator('[data-tab=dashboard]').click();
+ await page.evaluate(()=>{
+  const hr={id:'hr-only',start_date_local:'2026-11-24T10:00:00',name:'HR ride',type:'Ride',moving_time:5400,icu_training_load:65,power_meter:false,icu_hr_zones:[125,145,155,165,175],icu_hr_zone_times:[600,4500,300,0,0]};
+  const power={id:'vo2-today',start_date_local:'2026-11-25T10:00:00',name:'Actual intervals',type:'Ride',moving_time:3600,icu_training_load:78,power_meter:true,classification:'Polarized',icu_zone_times:[25,15,0,0,20,0,0].map((n,i)=>({id:'Z'+(i+1),secs:n*60})),icu_intervals:[{moving_time:240,intensity:115},{moving_time:240,intensity:112}]};
+  window.__testActivities=[hr,power];window.__testDetails={'hr-only':hr,'vo2-today':power};
+ });
+ await page.locator('[data-tab=plan]').click();
+ const hr=card.locator('[data-activity-id="hr-only"]'),power=card.locator('[data-activity-id="vo2-today"]');
+ await expect(hr).toContainText('Duur (HR)');await expect(hr).toContainText('65 TSS');
+ await expect(power).toContainText('VO₂max-prikkel');await expect(power).toContainText('78 TSS');
+ await expect(power).toContainText('Polarized');
+ await expect(card.locator('.l39-original-plan')).toContainText('Duur');
+ await expect(card.locator('.l39-plan-done-total')).toHaveText('Uitgevoerd: 143 TSS');
+ await expect(card.locator('.l39-plan-remaining-total')).toHaveText('Nog gepland: 0 TSS');
+ await expect(card.locator('.l39-week-load-summary strong')).toHaveText('Verwacht totaal: 143 TSS');
+ await expect(card.locator('button[data-action="workout"][data-date="2026-11-25"]')).toHaveCount(0);
+ await power.click();await expect(page.locator('#l39-activity-dialog')).toBeVisible();
+ await expect(page.locator('#l39-activity-details')).toContainText('Geen niveauadvies');
+ expect(errors).toEqual([]);
+});
