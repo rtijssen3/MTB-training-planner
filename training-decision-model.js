@@ -114,3 +114,32 @@ export function reviewWeekPlanning(report, {weekStart, today, targetLoad}={}) {
     automatedWorkoutRecommendation: null
   };
 }
+
+/** Display estimate based on the same evidence used for adaptive planning.
+ * Intervals.icu Class is a separate intensity-distribution label, not a workout goal.
+ */
+export function classifyCompletedWorkout(a) {
+  const unknown={type:'unknown',label:'Trainingstype onbekend',providerClass:null,indicators:[]};
+  if(!a)return unknown;
+  const ev=evidenceForActivity(a),providerClass=typeof a.class==='string'&&a.class.trim()?a.class.trim():null;
+  const result=(type,label)=>({type,label,providerClass,indicators:ev.indicators});
+  if(ev.measurement!=='power')return result('unknown','Trainingstype onbekend');
+  const has=x=>ev.indicators.includes(x);
+  const vo2=has('repeated-vo2-like-intervals-observed'),threshold=has('repeated-threshold-like-intervals-observed'),sprint=has('explosive-efforts-observed');
+  const zones=a.zMinutes,total=Object.values(zones).reduce((n,v)=>n+(Number.isFinite(v)?v:0),0);
+  const sweet=Number.isFinite(a.sweetSpotMinutes)?a.sweetSpotMinutes:0;
+  if(vo2&&threshold)return result('mixed','Gemengd · VO₂max / threshold');
+  if(vo2)return result('vo2max','VO₂max-prikkel');
+  if(threshold){
+    const strong=(a.intervalSummary||[]).some(i=>i.durationMin>=6&&i.intensity>=95&&i.intensity<=105);
+    if(!strong&&sweet>=20)return result('sweetspot','Sweet spot · drempelprikkel');
+    return result('threshold','Threshold-prikkel');
+  }
+  if(sprint)return result('mixed','Sprintprikkel / gemengd');
+  if(has('substantial-high-zone-time'))return result('mixed','Gemengd · hoge intensiteit');
+  if(sweet>=20)return result('sweetspot','Sweet spot (geschat)');
+  if(has('substantial-moderate-zone-time'))return result('mixed','Gemengd / tempo');
+  if(total>=10&&zones.Z1/total>=.85)return result('recovery','Herstel (geschat)');
+  if(total>=15&&(zones.Z1+zones.Z2)/total>=.85&&zones.Z2>=10)return result('endurance','Duur (geschat)');
+  return result('unknown','Trainingstype onbekend');
+}
