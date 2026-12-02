@@ -114,3 +114,61 @@ export function reviewWeekPlanning(report, {weekStart, today, targetLoad}={}) {
     automatedWorkoutRecommendation: null
   };
 }
+
+/** Display estimate based on the same evidence used for adaptive planning.
+ * Intervals.icu Class is a separate intensity-distribution label, not a workout goal.
+ */
+export function classifyCompletedWorkout(a) {
+  const unknown={type:'unknown',label:'Trainingstype onbekend',providerClass:null,indicators:[]};
+  if(!a)return unknown;
+  const ev=evidenceForActivity(a),providerClass=typeof a.class==='string'&&a.class.trim()?a.class.trim():null;
+  const result=(type,label)=>({type,label,providerClass,indicators:ev.indicators,source:'power'});
+  const usablePower=ev.measurement==='power'&&a.powerMeter!==false&&Object.values(a.zMinutes??{}).some(v=>Number.isFinite(v)&&v>0);
+  if(!usablePower){
+    const hr=classifyHeartRateWorkout(a);
+    return {...result(hr.type,hr.label),source:hr.source,indicators:[]};
+  }
+  const has=x=>ev.indicators.includes(x);
+  const vo2=has('repeated-vo2-like-intervals-observed'),threshold=has('repeated-threshold-like-intervals-observed'),sprint=has('explosive-efforts-observed');
+  const zones=a.zMinutes,total=Object.values(zones).reduce((n,v)=>n+(Number.isFinite(v)?v:0),0);
+  const sweet=Number.isFinite(a.sweetSpotMinutes)?a.sweetSpotMinutes:0;
+  if(vo2&&threshold)return result('mixed','Gemengd · VO₂max / threshold');
+  if(vo2)return result('vo2max','VO₂max-prikkel');
+  if(threshold){
+    const strong=(a.intervalSummary||[]).some(i=>i.durationMin>=6&&i.intensity>=95&&i.intensity<=105);
+    if(!strong&&sweet>=20)return result('sweetspot','Sweet spot · drempelprikkel');
+    return result('threshold','Threshold-prikkel');
+  }
+  if(sprint)return result('mixed','Sprintprikkel / gemengd');
+  if(has('substantial-high-zone-time'))return result('mixed','Gemengd · hoge intensiteit');
+  if(sweet>=20)return result('sweetspot','Sweet spot (geschat)');
+  if(has('substantial-moderate-zone-time'))return result('mixed','Gemengd / tempo');
+  if(total>=10&&zones.Z1/total>=.85)return result('recovery','Herstel (geschat)');
+  if(total>=15&&(zones.Z1+zones.Z2)/total>=.85&&zones.Z2>=10)return result('endurance','Duur (geschat)');
+  return result('unknown','Trainingstype onbekend');
+}
+
+/** Conservative HR-only display estimates. The configured 5/7-zone layout is
+ * treated as an ordinal intensity model, never mapped to power or VO2 metrics.
+ * Thresholds below are planner heuristics, not validated physiological cutoffs.
+ */
+export function classifyHeartRateWorkout(a) {
+  const unknown={type:'unknown',label:'Trainingstype onbekend',source:null};
+  const z=a?.hrZoneMinutes;
+  if(a?.hrZonesStatus!=='complete'||a.hrZoneSchemeValid!==true||
+     !Number.isFinite(a.hrCoverage)||a.hrCoverage<.75||a.hrCoverage>1.15||
+     !Array.isArray(z)||![5,7].includes(z.length)||
+     !z.every(v=>Number.isFinite(v)&&v>=0))return unknown;
+  const total=sum(z);
+  if(total<10)return unknown;
+  const [z1,z2,z3,z4]=z,high=sum(z.slice(4)),low=z1+z2;
+  const result=(type,label)=>({type,label:label+' (HR)',source:'heart-rate'});
+  // Require sustained exposure and meaningful fraction for elevated intensity.
+  if(high>=10&&high/total>=.10)return result('mixed','Hoge intensiteit');
+  if(high>=5&&high/total>=.05&&(z3+z4)>=15)return result('mixed','Gemengd');
+  if(z4>=15&&z4/total>=.20&&high/total<.10)return result('threshold-like','Drempelachtig');
+  if(z3>=20&&z3/total>=.25&&(z4+high)/total<.10)return result('tempo','Tempo');
+  if(z1/total>=.85&&(z4+high)/total<.05)return result('recovery','Herstel');
+  if(total>=15&&low/total>=.85&&z2>=10&&(z4+high)/total<.05)return result('endurance','Duur');
+  return result('mixed','Gemengd');
+}

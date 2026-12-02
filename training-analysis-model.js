@@ -110,6 +110,7 @@ export function analyzeIntervalsActivity(raw) {
     hrLoad: positiveOrZero(a.hr_load),
     hrLoadType: typeof a.hr_load_type === 'string' ? a.hr_load_type : null,
     powerLoad: positiveOrZero(a.power_load),
+    powerMeter: typeof a.power_meter==='boolean'?a.power_meter:null,
     intervals: analyzeDetectedIntervals(a.icu_intervals),
     intervalsTruncated: a.intervals_truncated === true
   };
@@ -184,6 +185,10 @@ export function buildPrivacySafeReport(rawActivities, {start=null,end=null}={}) 
       hrZonesStatus:a.heartRateZones.status, hrZoneMinutes:a.heartRateZones.seconds?.map(mins) ?? null,
       hrLoad:a.hrLoad, hrLoadType:a.hrLoadType, powerLoad:a.powerLoad,
       hrZoneBoundariesAvailable: Array.isArray(a.hrZoneBoundaries),
+      // Only derived validation/coverage in the privacy-safe report, no absolute HR boundaries.
+      hrZoneSchemeValid: Array.isArray(a.hrZoneBoundaries)&&a.hrZoneBoundaries.length===a.heartRateZones.seconds?.length&&[5,7].includes(a.hrZoneBoundaries.length)&&a.hrZoneBoundaries.every((v,i,arr)=>v>0&&(i===0||v>arr[i-1])),
+      hrCoverage: a.movingSeconds>0&&a.heartRateZones.coveredSeconds!==null?Math.round(a.heartRateZones.coveredSeconds/a.movingSeconds*1000)/1000:null,
+      powerMeter:a.powerMeter,
       zonesStatus:a.zones.status, zMinutes: Object.fromEntries(Object.entries(a.zones.seconds).map(([key,sec])=>[key,mins(sec)])),
       sweetSpotMinutes:mins(a.zones.sweetSpotSeconds), intervalCount:a.intervals.count,
       intervalSummary: a.intervals.records.slice(0,30).map(item=>({durationMin:mins(item.durationSeconds),intensity:item.intensity,zone:item.zone,watts:item.averageWatts,type:item.type})),

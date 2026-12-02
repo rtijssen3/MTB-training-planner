@@ -1,4 +1,4 @@
-# MTB Training Planner — v1.5.1
+# MTB Training Planner — v1.5.2
 Dutch cycling planner for XCO, road and gravel. Vanilla JavaScript + Vite; Supabase authentication and persistence; Intervals.icu integration.
 
 ## Local development
@@ -33,6 +33,13 @@ The optimizer compares complete seven-day schedules with a bounded deterministic
 Manual jogging and upper-body strength sessions coexist with the one cycling session per day. Weekly bicycle targets, completed cycling load and availability exclude other sports. Planned cross sessions use 45 load/h for running and 20/session for strength, editable. Forecast input uses 100% run and 50% strength load for ATL only; historical CTL/ATL anchors remain imported from Intervals.icu and depend on its sport settings. Same-day sport matching uses duration proximity, one-to-one, to avoid duplicate planned/actual input. Past unmatched planned sessions are not treated as actual. Optional crossSessions arrays within each week are preserved by v1.5; older clients can discard them when rewriting weeks, so upgrade all clients before editing a shared cloud plan. No schema migration.
 
 After deployment, refresh older tabs and installed web apps before enabling cloud synchronization. Imported wellness anchors are not reweighted retroactively. Cross-training entries remain planned until a matching activity is imported; this release does not provide manual completion or automatic running/strength programming.
+
+## v1.5.2 · Actual workouts in Plan Overview
+
+- Completed cycling workouts show observed training focus based on power or, as fallback, validated heart-rate zones.
+- Original prescriptions remain visible; week progress combines completed and remaining cycling load without double-counting.
+- Intervals.icu classification remains supplementary. Missing activity data is not treated as zero load.
+- Completed workout details and evaluation are accessible from Plan Overview.
 
 ## v1.5.1 visual refinement
 Shared sport identity for dashboard and calendars, planned/actual time per sport, compact desktop calendar and colored filled/open mobile dots. Matched actual activities replace the planned visual entry, not its stored record; editing a matched cross session is available from the actual activity details. Calendar and dashboard use one sport chooser; Plan overview retains its direct cycling and supplemental editing controls. No training engine, load policy or database schema changes.
