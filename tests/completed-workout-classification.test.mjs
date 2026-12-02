@@ -21,3 +21,21 @@ test('no fabricated workout class from HR or missing measurements',()=>{
 test('isolated sprint does not imply VO2 workout',()=>{
  assert.equal(classifyCompletedWorkout(activity({intervalSummary:[{durationMin:.3,intensity:180}]})).type,'mixed');
 });
+
+const hr=(z,extra={})=>({hrZonesStatus:'complete',hrZoneSchemeValid:true,hrCoverage:1,hrZoneMinutes:z,...extra});
+test('HR fallback estimates recovery, endurance, tempo, threshold and high intensity',()=>{
+ for(const [z,type] of [
+  [[50,5,0,0,0,0,0],'recovery'],[[10,70,5,0,0,0,0],'endurance'],
+  [[5,20,35,3,0,0,0],'tempo'],[[10,15,10,25,0,0,0],'threshold-like'],
+  [[10,15,0,5,12,0,0],'mixed'],[[5,60,5,0,0],'endurance']
+ ]){const r=classifyCompletedWorkout(hr(z));assert.equal(r.type,type);assert.equal(r.source,'heart-rate');assert.match(r.label,/\(HR\)/);}
+});
+test('poor coverage, unknown scheme and zero duration remain unknown',()=>{
+ for(const a of [hr([10,60,0,0,0],{hrCoverage:.4}),hr([10,60,0,0,0],{hrZoneSchemeValid:false}),hr([0,0,0,0,0]),hr([10,60,0,0,0],{hrCoverage:null})])assert.equal(classifyCompletedWorkout(a).type,'unknown');
+});
+test('valid power takes precedence; empty or explicit non-meter power uses HR',()=>{
+ const h=hr([5,60,0,0,0,0,0]);
+ assert.equal(classifyCompletedWorkout(activity(h)).source,'power');
+ assert.equal(classifyCompletedWorkout(activity({...h,powerMeter:false})).source,'heart-rate');
+ assert.equal(classifyCompletedWorkout(activity({...h,zMinutes:{Z1:0,Z2:0,Z3:0,Z4:0,Z5:0,Z6:0,Z7:0}})).source,'heart-rate');
+});
