@@ -191,3 +191,13 @@ html{background:var(--bg)}body.l39-body{margin:0!important;background:var(--bg)!
  .l39-mobile-details .l39-calendar-entry{padding:7px 9px;min-height:44px;gap:2px}
  .l39-mobile-details .l39-training-add{min-height:44px;padding:6px}
 }
+
+/* Plan Overview: status is independent of the actual workout classification. */
+.l39-body .l39-week-day .l39-session-button.l39-plan-actual{background:var(--surface2);color:var(--green);border-color:var(--green);width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;opacity:1}
+.l39-body .l39-week-day .l39-session-button.l39-plan-future{background:var(--surface2);color:var(--accent);border-color:var(--blue)}
+.l39-body .l39-week-day .l39-session-button.l39-plan-missed{background:var(--surface2);color:var(--muted);border-color:var(--line);opacity:1}
+.l39-week-day.past .l39-plan-actual{opacity:1}
+.l39-plan-state,.l39-plan-original{display:block;font-size:10px;font-weight:400;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+.l39-plan-original{color:var(--muted);margin:3px 0}
+.l39-week-load-summary .l39-plan-done{color:var(--green)}
+.l39-week-load-summary .l39-plan-planned{color:var(--accent)}
