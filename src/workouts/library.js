@@ -12,17 +12,20 @@ const Q=(id,title,type,primary,pattern,reps,opts={})=>({id:id+'-v1',title,type,c
 const T=(id,title,type,primary,pattern,min,extra={})=>({id:id+'-v1',title,type,primary,category:'test',secondary:[],disciplines:ALL,phases:['Base','Build'],min,max:min,quality:true,levels:[1],pattern,reps:[1],gap:0,test:true,...extra});
 const endurance=[
  E('steady-aerobic','Duur Z2 · gelijkmatig',[[1,65]],ALL,ANY),
+ E('aerobic-ebb-flow','Duur · afwisselend rustig en stevig',[[3,61],[2,71],[1,62],[2,73],[2,65]],ALL,BASE,45),
  E('upper-aerobic','Duur Z2 · bovenzijde',[[1,72]],ALL,BASE,60),
  E('progressive-endurance','Progressieve duurtraining',[[1,60],[1,66],[1,73]],ALL,BASE,60),
  E('long-steady','Lange gelijkmatige duur',[[1,66]],['gravel','road'],BASE,120),
  E('endurance-pyramid','Duurpiramide',[[1,60],[1,67],[1,74],[1,67],[1,60]],ALL,BASE,60),
  E('two-speed','Wisselende Z2',[[1,60],[1,72],[1,60],[1,72]],ALL,BASE,60),
  E('late-durability','Duur met stevig slot',[[3,63],[1,73]],['gravel','road'],BASE,90),
+ E('centred-aerobic','Duur · twee stevige middenblokken',[[2,63],[2,70],[1,61],[3,72],[2,63]],ALL,BASE,75),
  E('endurance-sandwich','Rustig–stevig–rustig',[[1,60],[3,71],[1,60]],ALL,BASE,75)
 ];
 const tempo=[
  Q('tempo-double','Tempo · dubbele blokken','threshold','muscular',[m(12,82,'Tempo')],[2,2,3],{category:'tempo',phases:BASE,gap:240}),
  Q('tempo-climb','Klimtempo','threshold','muscular',[m(8,84,'Klimtempo')],[3,4,5],{category:'tempo',phases:BASE,disciplines:['road','gravel'],gap:180}),
+ Q('sweetspot-waves','Sweet Spot · golvende blokken','threshold','muscular',[m(3,86,'Op gang komen'),m(2,94,'Bovenkant Sweet Spot'),m(3,88,'Vasthouden')],[2,3,4],{category:'tempo',phases:BASE,gap:180,aerobicFill:[.6,64,61]}),
  Q('sweetspot-builder','Sweet Spot opbouw','threshold','muscular',[m(10,89,'Sweet Spot')],[2,3,4],{category:'tempo',phases:BASE,gap:180}),
  Q('long-sweetspot','Lange Sweet Spot','threshold','muscular',[m(18,88,'Sweet Spot')],[2,2,3],{category:'tempo',phases:BASE,disciplines:['gravel','road'],gap:300,min:60}),
  Q('tempo-wave','Tempo golven','threshold','muscular',[m(3,78,'Tempo laag'),m(3,88,'Tempo hoog'),m(3,82,'Tempo')],[2,3,4],{category:'tempo',phases:BASE,gap:180}),
@@ -33,16 +36,21 @@ const tempo=[
 const threshold=[
  Q('threshold-long','Threshold lange blokken','threshold','muscular',[m(20,98,'Drempel')],[1,2,2],{disciplines:['road','gravel'],phases:BASE,gap:300}),
  Q('threshold-10','Threshold 10 min','threshold','muscular',[m(10,100,'Drempel')],[2,3,4],{phases:BASE,gap:240}),
+ Q('threshold-build-settle','Drempel · opbouwen en vasthouden','threshold','muscular',[m(3,87,'Aanloop'),m(2,96,'Naar drempel'),b(90,104,'Boven drempel'),b(90,99,'Vasthouden')],[2,3,4],{phases:BASE,gap:180,aerobicFill:[.55,63,61]}),
  Q('threshold-8','Threshold 8 min','threshold','muscular',[m(8,101,'Drempel')],[3,4,5],{phases:BASE,gap:180}),
+ Q('threshold-surge-train','Drempel · korte surges','threshold','muscular',[m(2,94,'Onder drempel'),b(45,111,'Versnellen'),m(3,96,'Vasthouden'),b(45,108,'Versnellen')],[2,3,4],{secondary:['vo2max'],gap:210,aerobicFill:[.5,64,62]}),
  Q('over-under','Over-unders','threshold','muscular',[m(2,92,'Onder drempel'),m(1,108,'Boven drempel'),m(2,92,'Onder drempel'),m(1,108,'Boven drempel')],[3,4,5],{secondary:['vo2max'],disciplines:['road','xco'],gap:180}),
  Q('attack-settle','Aanval en vasthouden','threshold','muscular',[b(20,145,'Aanval'),b(280,99,'Vasthouden')],[3,4,5],{secondary:['anaerobic','vo2max'],disciplines:['xco','road'],gap:240}),
  Q('late-threshold','Drempel op vermoeide benen','threshold','muscular',[z(18,67,'Voorbelasting'),m(12,96,'Drempel')],[1,1,2],{secondary:['aerobic'],disciplines:['gravel','road'],phases:['Build'],min:75,gap:240})
 ];
 const vo2=[
  Q('vo2-3','VO₂max 3 min','vo2max','vo2max',[m(3,115,'VO₂max')],[4,5,6],{gap:180}),
+ Q('vo2-35-25','VO₂max · 35/25 in sets','vo2max','vo2max',Array.from({length:7},()=>[b(35,122,'Aan'),r(25)]).flat(),[2,3,4],{secondary:['anaerobic'],gap:210,aerobicFill:[.65,64,61]}),
  Q('vo2-4','VO₂max 4 min','vo2max','vo2max',[m(4,111,'VO₂max')],[3,4,5],{gap:240}),
  Q('vo2-30-30','VO₂max 30/30','vo2max','vo2max',Array.from({length:6},()=>[b(30,125,'Aan'),b(30,55,'Uit','recovery')]).flat(),[2,3,4],{secondary:['anaerobic'],disciplines:['xco','road'],gap:240}),
  Q('vo2-40-20','VO₂max 40/20','vo2max','vo2max',Array.from({length:5},()=>[b(40,120,'Aan'),b(20,55,'Uit','recovery')]).flat(),[2,3,4],{secondary:['anaerobic'],disciplines:['xco','road'],gap:240}),
+ Q('vo2-finish-rise','VO₂max · oplopend slot','vo2max','vo2max',[b(120,108,'Gecontroleerde start'),b(75,117,'Versnellen'),b(30,124,'Stevig slot')],[3,4,5],{gap:225,aerobicFill:[.55,64,61]}),
+ Q('vo2-tempo-transition','VO₂max · korte prikken en tempo','vo2max','vo2max',[...Array.from({length:3},()=>[b(45,122,'VO₂max'),r(30)]).flat(),r(90),m(4,83,'Tempo')],[2,3,4],{secondary:['muscular'],gap:180,aerobicFill:[.6,65,61]}),
  Q('vo2-hardstart','VO₂max · harde start','vo2max','vo2max',[b(30,135,'Aanloop'),b(150,112,'VO₂max')],[3,4,5],{secondary:['anaerobic'],disciplines:['xco','road'],gap:240}),
  Q('vo2-ladder','VO₂max ladder','vo2max','vo2max',[m(2,120,'Kort'),r(120),m(3,115,'Midden'),r(180),m(4,110,'Lang')],[1,2,2],{gap:240})
 ];
@@ -50,6 +58,7 @@ const anaerobic=[
  Q('anaerobic-30','Anaeroob 30 sec','anaerobic','anaerobic',[b(30,155,'Versnelling')],[5,6,8],{secondary:['power'],gap:180,disciplines:['xco','road']}),
  Q('anaerobic-45','Anaeroob 45 sec','anaerobic','anaerobic',[b(45,140,'Versnelling')],[4,5,6],{gap:210,disciplines:['xco','road']}),
  Q('anaerobic-60','Anaeroob 60 sec','anaerobic','anaerobic',[b(60,130,'Versnelling')],[4,5,6],{secondary:['vo2max'],gap:240}),
+ Q('xco-surge-settle','XCO · versnellen en doorrijden','anaerobic','anaerobic',[b(25,149,'Versnelling'),b(115,103,'Druk houden'),b(120,69,'Doorrijden','endurance')],[3,4,5],{secondary:['muscular'],disciplines:['xco','gravel'],gap:135,aerobicFill:[.55,65,62]}),
  Q('repeat-attacks','Herhaalde aanvallen','anaerobic','anaerobic',[b(25,150,'Aanval'),b(95,75,'Blijf rijden','endurance'),b(25,150,'Aanval')],[3,4,5],{secondary:['muscular'],disciplines:['xco','road'],gap:240}),
  Q('punchy-climb','Korte klimaanvallen','anaerobic','anaerobic',[b(45,145,'Klim'),b(75,70,'Doorrijden','endurance')],[4,5,6],{secondary:['vo2max'],disciplines:['xco','road'],gap:180})
 ];
@@ -62,6 +71,7 @@ const sprint=[
 ];
 const technique=[
  Q('torque-3','Kracht · 3 min zittend','force','aerobic',[m(3,75,'Zittend 60–65 rpm','work',{cadence:65})],[3,4,5],{phases:BASE,gap:180}),
+ Q('torque-gear-change','Kracht · zittend schakelen','force','muscular',[b(150,86,'Zittend · zwaar verzet','work',{cadence:65}),b(90,82,'Soepeler verzet','work',{cadence:88})],[3,4,5],{phases:BASE,gap:150,aerobicFill:[.6,64,61]}),
  Q('torque-5','Kracht · 5 min zittend','force','muscular',[m(5,78,'Zittend 65–70 rpm','work',{cadence:68})],[2,3,4],{phases:BASE,gap:240}),
  Q('spinups','Souplesse · korte spin-ups','skills','aerobic',[b(20,65,'Hoge cadans, ontspannen','endurance',{cadence:105})],[4,6,8],{phases:ANY,gap:120,quality:false}),
  Q('cadence-ladder','Souplesse · cadansladder','skills','aerobic',[m(2,65,'90 rpm','endurance',{cadence:90}),m(2,65,'95 rpm','endurance',{cadence:95}),m(2,65,'100 rpm','endurance',{cadence:100})],[2,3,4],{phases:BASE,gap:180,quality:false})
@@ -112,8 +122,17 @@ export function buildLibraryWorkout({templateId,type,durationMinutes,level=1,ftp
  }else{
    const blocks=prescribedBlocks(t,level);
    const extra=total-warm-cool-blocks.reduce((s,x)=>s+x.seconds,0);if(extra<0)throw Error('Dit niveau vereist minimaal '+minimumDuration(t,level)+' minuten.');
-   if(t.id==='late-threshold-v1')add(b(extra,65,'Duurwerk vóór drempel','endurance'));
-   blocks.forEach(add);if(t.id!=='late-threshold-v1')add(b(extra,t.test?50:62,t.test?'Rustig uitrijden':'Rustig duurwerk','endurance'));
+   // With a fixed interval dose, any additional time stays easy. Split it
+   // before/after the whole set, never stretch intervals or between-set rest.
+   if(t.aerobicFill){
+    const [share,beforePower,afterPower]=t.aerobicFill,before=Math.round(extra*share);
+    add(b(before,beforePower,'Rustig duurwerk vóór de kern','endurance'));
+    blocks.forEach(add);
+    add(b(extra-before,afterPower,'Rustig duurwerk na de kern','endurance'));
+   }else{
+    if(t.id==='late-threshold-v1')add(b(extra,65,'Duurwerk vóór drempel','endurance'));
+    blocks.forEach(add);if(t.id!=='late-threshold-v1')add(b(extra,t.test?50:62,t.test?'Rustig uitrijden':'Rustig duurwerk','endurance'));
+   }
  }
  add(b(cool,48,'Cooling-down','cooldown'));
  return {type,title:t.title,templateId:t.id,protocol:'library',level,durationMinutes,ftp,phase,steps,hardMinutes:steps.filter(s=>s.kind==='work').reduce((n,s)=>n+s.seconds,0)/60,test:!!t.test,variable:!!t.variable,quality:t.quality,instructions:t.instructions??'',primary:t.primary,secondary:t.secondary};

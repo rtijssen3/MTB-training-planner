@@ -1,4 +1,4 @@
-# MTB Training Planner — v1.5.2
+# MTB Training Planner — v1.5.3
 Dutch cycling planner for XCO, road and gravel. Vanilla JavaScript + Vite; Supabase authentication and persistence; Intervals.icu integration.
 
 ## Local development
@@ -45,3 +45,14 @@ After deployment, refresh older tabs and installed web apps before enabling clou
 Shared sport identity for dashboard and calendars, planned/actual time per sport, compact desktop calendar and colored filled/open mobile dots. Matched actual activities replace the planned visual entry, not its stored record; editing a matched cross session is available from the actual activity details. Calendar and dashboard use one sport chooser; Plan overview retains its direct cycling and supplemental editing controls. No training engine, load policy or database schema changes.
 
 Mobile week summaries use neutral TSS colors, short labels, reduced spacing and 44px minimum date targets.
+
+## v1.5.3 · Built-in workout variants
+
+Ten original recipes expand endurance, Sweet Spot, threshold, VO₂max, MTB
+surges and cadence/torque work. They are part of the ordinary workout selector
+and phase/discipline candidate lists, without a separate import. These new
+interval recipes distinguish available time from progression: at the same
+level, longer variants add easy riding on either side of the prescribed core.
+Levels change the number of sets, not the prescribed FTP targets or intra-set
+recovery. Automatic proposals still respect the existing TSS budget, recovery,
+availability and protected session rules.

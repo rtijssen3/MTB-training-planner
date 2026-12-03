@@ -2,6 +2,11 @@
 
 All notable changes to the MTB Training Planner are documented in this file.
 
+## [1.5.3] - 2026-12-03
+
+- Add 10 original built-in recipes for more varied automatic workout proposals. Longer variants of the new interval workouts extend the easy riding before and after the core without changing its effort or recovery.
+- No imports, external workout files or data migration.
+
 ## [1.0.0] - 2026-11-25
 
 - First stable version: event-based periodization, Friel-inspired skills, progressive and adaptive cycling workouts, calendar, dashboard, availability and explicit Intervals.icu export.

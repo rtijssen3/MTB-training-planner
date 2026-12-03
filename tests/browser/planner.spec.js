@@ -209,3 +209,26 @@ test('v1.5.2 Plan Overview shows actual HR and power types, original plan and to
  await expect(page.locator('#l39-activity-details')).toContainText('Geen niveauadvies');
  expect(errors).toEqual([]);
 });
+
+test('built-in short and long VO2 workouts keep the same core without any import',async({page})=>{
+ await login(page);await plan(page);
+ const card=page.locator('.l39-week-card').first().locator('button[data-action=workout][data-date="2026-11-27"]');
+ await card.click();
+ await page.locator('#l39-workout-type').selectOption('vo2max');
+ await page.locator('#l39-workout-template').selectOption('vo2-35-25-v1');
+ await page.locator('#l39-workout-level').selectOption('1');
+ const duration=page.locator('#l39-workout-duration'), hard=page.locator('#l39-workout-hard'),tss=page.locator('#l39-workout-tss');
+ const rows=page.locator('#l39-workout-steps .l39-workout-step'),core=async()=> (await rows.allTextContents()).filter(x=>!x.startsWith('Rustig duurwerk '));
+ await duration.fill('45');
+ await expect(rows.first()).toBeVisible();
+ const short=await core(),shortTss=Number(await tss.textContent()),hardValue=await hard.textContent();
+ expect(short.filter(x=>x.startsWith('Aan'))).toHaveLength(14);
+ expect(shortTss).toBeGreaterThan(0);
+ await duration.fill('75');
+ await expect.poll(async()=>Number(await tss.textContent())).toBeGreaterThan(shortTss);
+ expect(await core()).toEqual(short);
+ await expect(hard).toHaveText(hardValue);
+ await page.locator('#l39-workout-form button[type=submit]').click();
+ await expect(card).toContainText('35/25 in sets');
+ await page.reload();await expect(card).toContainText('35/25 in sets');
+});
