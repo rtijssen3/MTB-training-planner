@@ -1,4 +1,4 @@
-# MTB Training Planner — v1.5.6
+# MTB Training Planner — v1.5.7
 Dutch cycling planner for XCO, road and gravel. Vanilla JavaScript + Vite; Supabase authentication and persistence; Intervals.icu integration.
 
 ## Local development

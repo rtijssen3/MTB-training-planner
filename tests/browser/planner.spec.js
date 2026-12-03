@@ -304,7 +304,7 @@ test('older mesocycle retrieves only its one-day start reference and can hide th
 
 test.describe('touch phone month calendar',()=>{
  test.use({isMobile:true,hasTouch:true,viewport:{width:393,height:852}});
- test('rotating to landscape fills the display while keeping week and Sunday contents safe',async({page})=>{
+ test('landscape fills the display with eight equal columns and no extra edge padding',async({page})=>{
   await login(page);await plan(page);
   await page.evaluate(()=>{
    window.__testActivities=[{id:'long-bike-title',start_date_local:'2026-11-25T10:00:00',name:'Zeer lange naam voor een progressieve duurtraining over het hele parcours',type:'Ride',moving_time:5400,icu_training_load:64}];
@@ -333,12 +333,19 @@ test.describe('touch phone month calendar',()=>{
      docWidth:document.documentElement.clientWidth,docScroll:document.documentElement.scrollWidth,
      scroll:el.scrollWidth,client:el.clientWidth,x:p.left,right:p.right,
      paddingLeft:parseFloat(style.paddingLeft),paddingRight:parseFloat(style.paddingRight),
-     mondayWidth:head[1].width,
-     outerColumnContentSafe:[el.querySelector('.l39-cal-head'),...el.querySelectorAll('.l39-cal-row')].every(row=>{
-      const first=row.firstElementChild,last=row.lastElementChild;
-      return rect(first).left+parseFloat(getComputedStyle(first).paddingLeft)>=parseFloat(style.getPropertyValue('--l39-safe-left')) &&
-       rect(last).right-parseFloat(getComputedStyle(last).paddingRight)<=document.documentElement.clientWidth-parseFloat(style.getPropertyValue('--l39-safe-right'));
-     }),
+     widths:head.map(box=>box.width),
+     tracksUseFullWidth:[el.querySelector('.l39-cal-head'),...el.querySelectorAll('.l39-cal-row')].every(row=>
+      [...row.children].every((cell,i)=>{
+       const cellStyle=getComputedStyle(cell);
+       return Math.abs(rect(cell).width-p.width/8)<1 &&
+        Math.abs(rect(cell).left-i*p.width/8)<1 &&
+        parseFloat(cellStyle.paddingLeft)===5 && parseFloat(cellStyle.paddingRight)===5;
+      })),
+     weekTextLeft:(()=>{
+      const range=document.createRange(),label=el.querySelector('.l39-week-meta>strong');
+      range.selectNodeContents(label);
+      return range.getBoundingClientRect().left;
+     })(),
      aligned:head.length===8&&rows.length>0&&rows.every(cells=>cells.length===8&&cells.every((box,i)=>
       box.width>0&&Math.abs(head[i].left-box.left)<1&&Math.abs(head[i].right-box.right)<1&&box.left>=p.left&&box.right<=p.right+1))
     };
@@ -347,9 +354,11 @@ test.describe('touch phone month calendar',()=>{
    expect(geometry.docWidth).toBe(width);
    expect(geometry.paddingLeft).toBe(Math.max(6,left));expect(geometry.paddingRight).toBe(Math.max(6,right));
    expect(Math.abs(geometry.x)).toBeLessThan(1);expect(Math.abs(geometry.right-width)).toBeLessThan(1);
-   expect(geometry.outerColumnContentSafe).toBe(true);
-   const oldMondayWidth=(width-Math.max(6,left)-Math.max(6,right)-2-Math.max(86,Math.min(width*.13,106)))/7;
-   expect(geometry.mondayWidth).toBeGreaterThan(oldMondayWidth+1);
+   expect(geometry.tracksUseFullWidth).toBe(true);
+   expect(geometry.widths).toHaveLength(8);
+   expect(Math.max(...geometry.widths)-Math.min(...geometry.widths)).toBeLessThan(1);
+   expect(geometry.weekTextLeft).toBeGreaterThanOrEqual(4);
+   expect(geometry.weekTextLeft).toBeLessThanOrEqual(6);
    expect(geometry.scroll).toBeLessThanOrEqual(geometry.client+1);expect(geometry.docScroll).toBeLessThanOrEqual(width+1);
    expect(geometry.aligned).toBe(true);
   }
