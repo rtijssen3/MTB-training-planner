@@ -45,3 +45,7 @@ After deployment, refresh older tabs and installed web apps before enabling clou
 Shared sport identity for dashboard and calendars, planned/actual time per sport, compact desktop calendar and colored filled/open mobile dots. Matched actual activities replace the planned visual entry, not its stored record; editing a matched cross session is available from the actual activity details. Calendar and dashboard use one sport chooser; Plan overview retains its direct cycling and supplemental editing controls. No training engine, load policy or database schema changes.
 
 Mobile week summaries use neutral TSS colors, short labels, reduced spacing and 44px minimum date targets.
+
+### Eigen workouts
+Importeer persoonlijke workoutbundels via **Instellingen → Eigen workoutbibliotheek**.
+Zie [het importformaat en de opslagregels](docs/private-workout-library.md).

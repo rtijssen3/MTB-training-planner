@@ -14,7 +14,7 @@ export function evaluateExecution(session,workout,rides,detail){
  if(!rides.length){result.reason='Geen fietsactiviteit gevonden op deze datum.';return result;}
  if(rides.length!==1){result.reason='Meerdere fietsactiviteiten; koppeling niet eenduidig.';return result;}
  result.completed=true;result.activityId=String(rides[0].id);result.rating=RATINGS.includes(session.feedback)&&(!session.feedbackActivityId||String(session.feedbackActivityId)===result.activityId)?session.feedback:null;
- if(template?.test){result.reason='Prestatietest: analyseer het vaardigheidsprofiel opnieuw voor de gemeten prestatie. Geen automatisch niveau- of FTP-advies.';return result;}
+ if(template?.test||session.importedWorkout?.test){result.reason='Prestatietest: analyseer het vaardigheidsprofiel opnieuw voor de gemeten prestatie. Geen automatisch niveau- of FTP-advies.';return result;}
  if(!POWER_TYPES.includes(session.type)){result.reason='Cadans/techniek niet aantoonbaar uit deze gegevens; eigen beoordeling nodig.';return result;}
  if(!workout?.steps?.length){result.reason='Voorgeschreven profiel niet beschikbaar.';return result;}
  const work=workout.steps.filter(s=>s.kind==='work');

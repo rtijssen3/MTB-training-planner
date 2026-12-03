@@ -3,7 +3,7 @@ import {SPORT_LABELS,activitySport,sportTimeStats,calendarDayEntries,calendarDot
 import {CROSS_TYPES,crossLoad,crossStats,crossSport,matchCross,crossForecastRows,validCrossSession} from './src/core/cross-training.js';
 import {TYPES as FEEDBACK_TYPES,RATINGS,activityMatches,isCyclingActivity,evaluateExecution,recommendLevel,selectRecentSessions} from './src/engine/workout-feedback.js';
 import {formatIntensityMinutes,summarizePlannedLoads,manualWorkoutValidation} from './src/core/workout-display.js';
-import {workoutText} from './src/workouts/export.js';
+import {powerTarget,workoutText} from './src/workouts/export.js';
 import {createCloudSync} from './src/data/cloud-sync.js';
 import {readSnapshot} from './src/data/planner-snapshot.js';
 import {normalizePlannerAvailability,isGroupRide,fixedGroupDates} from './src/core/planner-adapters.js';
@@ -22,7 +22,8 @@ import { normalizeActivity } from './intervals-model.js';
 import {workoutInfo} from './src/workouts/workout-service.js';
 import {getTemplate,templateTitle,libraryForCategory,libraryCandidates,minimumDuration} from './src/workouts/library.js';
 import {observedTestResult} from './src/workouts/test-results.js';
-import {LEGACY_SELECTION,editorOptions,editorSelection,editorMinimum} from './src/workouts/editor-selection.js';
+import {LEGACY_SELECTION,editorOptions,editorSelection,editorMinimum,savedPrivateOption} from './src/workouts/editor-selection.js';
+import {PRIVATE_PROTOCOL,PRIVATE_FILE_LIMIT,readPrivateCatalog,importPrivateCatalog,privateWorkoutSeconds,samePrivateWorkout} from './src/workouts/private-library.js';
 import {progressionLevel,candidateSession,boundaryBlocks} from './src/workouts/progression.js';
 import { buildPrivacySafeReport } from './training-analysis-model.js';
 import { deriveAdaptiveWeekPolicy } from './adaptive-week-policy.js';
@@ -44,6 +45,8 @@ const prettyDate=key=>new Intl.DateTimeFormat('nl-NL',{day:'numeric',month:'shor
 const monthLabel=(y,m)=>new Intl.DateTimeFormat('nl-NL',{month:'long',year:'numeric'}).format(new Date(y,m,1));
 const nowKey=()=>dateKey(today());
 const sessionTitle=s=>s?.group?'Groepsrit':templateTitle(s)||typeLabel(s?.type);
+const exactTime=n=>n%60===0?fmtMinutes(n/60):fmtMinutes(Math.floor(n/60))+' '+(n%60)+'s';
+const sessionTime=s=>s?.protocol===PRIVATE_PROTOCOL?exactTime(privateWorkoutSeconds(s.importedWorkout)):fmtMinutes(s?.durationMinutes);
 const fixedLabel=value=>{const t=String(value||'').trim();return isGroupRide(t)?'Groepsrit':t;};
 
 const app={savingWorkout:false,evaluationToken:0,dashboardRecords:[],feedbackRows:[],feedbackStatus:'',feedbackBusy:false,cloud:null,cloudBusy:false,cloudQueued:false,startupIssue:'',selectedCalendarDate:null,userId:null,plan:null,month:new Date(today().getFullYear(),today().getMonth(),1),focusedWeek:null,
@@ -53,7 +56,7 @@ const app={savingWorkout:false,evaluationToken:0,dashboardRecords:[],feedbackRow
 function status(id,message,kind='') {const el=$(id);if(!el)return;el.textContent=message;el.classList.toggle('is-error',kind==='error');el.classList.toggle('is-good',kind==='good');}
 function htmlNode(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=String(text);return el;}
 function add(parent,tag,cls,text){const node=htmlNode(tag,cls,text);parent.appendChild(node);return node;}
-function cleanUser(){app.planEditor=null;app.savingWorkout=false;app.evaluationToken++;$('l39-analyze-limiters').disabled=false;app.dashboardRecords=[];$('l39-completed-workouts').replaceChildren();app.weekModal=null;app.workoutModal=null;app.proposing=false;app.focusedWeek=null;app.feedbackRows=[];app.feedbackStatus='';app.feedbackBusy=false;app.cloud=null;app.cloudBusy=false;app.cloudQueued=false;app.startupIssue='';app.selectedCalendarDate=null;for(const id of ['l39-cloud-sync','l39-cloud-local','l39-cloud-remote'])$(id).disabled=false;app.userId=null;app.plan=null;app.planDirty=false;app.activityCache.clear();app.detailCache.clear();app.availability.clear();app.wellness=null;app.activityError=null;app.authGeneration++;$('l39-dashboard-body').hidden=true;$('l39-calendar-grid').replaceChildren();$('l39-mobile-calendar').replaceChildren();$('l39-two-weeks').replaceChildren();$('l39-fitness-forecast').replaceChildren();$('l39-timeline').replaceChildren();$('l39-feedback-list').replaceChildren();$('l39-skill-priorities').replaceChildren();$('l39-feedback-status').textContent='';for(const d of document.querySelectorAll('dialog[open]'))d.close();}
+function cleanUser(){$('l39-import-workout-file').value='';$('l39-private-library-details').hidden=true;$('l39-private-library-list').replaceChildren();status('l39-private-library-status','');app.planEditor=null;app.savingWorkout=false;app.evaluationToken++;$('l39-analyze-limiters').disabled=false;app.dashboardRecords=[];$('l39-completed-workouts').replaceChildren();app.weekModal=null;app.workoutModal=null;app.proposing=false;app.focusedWeek=null;app.feedbackRows=[];app.feedbackStatus='';app.feedbackBusy=false;app.cloud=null;app.cloudBusy=false;app.cloudQueued=false;app.startupIssue='';app.selectedCalendarDate=null;for(const id of ['l39-cloud-sync','l39-cloud-local','l39-cloud-remote'])$(id).disabled=false;app.userId=null;app.plan=null;app.planDirty=false;app.activityCache.clear();app.detailCache.clear();app.availability.clear();app.wellness=null;app.activityError=null;app.authGeneration++;$('l39-dashboard-body').hidden=true;$('l39-calendar-grid').replaceChildren();$('l39-mobile-calendar').replaceChildren();$('l39-two-weeks').replaceChildren();$('l39-fitness-forecast').replaceChildren();$('l39-timeline').replaceChildren();$('l39-feedback-list').replaceChildren();$('l39-skill-priorities').replaceChildren();$('l39-feedback-status').textContent='';for(const d of document.querySelectorAll('dialog[open]'))d.close();}
 const store=()=>createLocalPlannerStore(localStorage,app.userId,today);
 function localAvailability(){return store().localAvailability();}
 function setLocalAvailability(data){store().setLocalAvailability(data);}
@@ -103,8 +106,36 @@ function setTab(tab){
   if(tab==='dashboard')loadDashboard();
   if(tab==='calendar')loadCalendar();
   if(tab==='plan')loadPlan();
-  if(tab==='settings')status('l39-connection-status','');
+  if(tab==='settings'){status('l39-connection-status','');status('l39-private-library-status','');renderPrivateLibrary();}
   if(tab!=='settings')history.replaceState(null,'',`#${tab}`);
+}
+
+function renderPrivateLibrary(){
+ const list=$('l39-private-library-list'),details=$('l39-private-library-details');list.replaceChildren();details.hidden=true;
+ if(!app.userId)return;
+ try{
+  const catalog=readPrivateCatalog(localStorage,app.userId);
+  details.hidden=!catalog.length;
+  $('l39-private-library-count').textContent=catalog.length+' geïmporteerde workouts';
+  for(const recipe of catalog)add(list,'li','',recipe.title+' · '+exactTime(privateWorkoutSeconds(recipe)));
+ }catch(e){status('l39-private-library-status','Bibliotheek niet leesbaar: '+e.message,'error');}
+}
+
+async function importWorkouts(){
+ const input=$('l39-import-workout-file'),file=input.files?.[0],user=app.userId,generation=app.authGeneration;
+ input.value='';
+ if(!file||!user)return;
+ try{
+  if(file.size>PRIVATE_FILE_LIMIT)throw Error('Het bestand mag maximaal 2 MB groot zijn.');
+  const raw=await file.text();
+  if(generation!==app.authGeneration||user!==app.userId)return;
+  const {added,skipped,total}=importPrivateCatalog(localStorage,user,raw);
+  renderPrivateLibrary();
+  status('l39-private-library-status',`${added} toegevoegd · ${skipped} al aanwezig · ${total} in je bibliotheek.`,'good');
+ }catch(e){if(generation===app.authGeneration)status('l39-private-library-status','Niet geïmporteerd: '+e.message,'error');}
+}
+function editorPrivateCatalog(){
+ try{return app.userId?readPrivateCatalog(localStorage,app.userId):[];}catch{return [];}
 }
 
 async function availabilityForWeek(start,{force=false}={}){
@@ -209,7 +240,7 @@ async function loadDashboard(){
       const fixed=fixedLabel(available[key]?.workout);
       if(!session&&(!fixed||!(available[key]?.available_minutes>0)||store().manualRestDates(start).includes(key)))continue;
       const info=session?workoutInfo(session,week):{load:null};
-      dashboardCard(upcoming,key,'bike',session?sessionTitle(session):fixed,session?`${fmtMinutes(session.durationMinutes)} · ${info.load===null?'load onbekend':num(info.load)+' geschatte TSS'}`:'Vaste activiteit · open om een workout te maken','workout',{date:key});
+      dashboardCard(upcoming,key,'bike',session?sessionTitle(session):fixed,session?`${sessionTime(session)} · ${info.load===null?'load onbekend':num(info.load)+' geschatte TSS'}`:'Vaste activiteit · open om een workout te maken','workout',{date:key});
     }
     for(const s of cross.filter(s=>s.date>=nowKey()&&!matched.has(s.id)))dashboardCard(upcoming,s.date,s.sport,CROSS_TYPES[s.sport],fmtMinutes(s.durationMinutes)+' · '+num(s.load)+' load','cross-edit',{crossDate:s.date,crossId:s.id});
     [...upcoming.children].sort((a,b)=>(a.dataset.date||a.dataset.crossDate||'').localeCompare(b.dataset.date||b.dataset.crossDate||'')).forEach(b=>upcoming.appendChild(b));
@@ -238,7 +269,7 @@ function renderCompletedWorkouts(activities,week,{host=$('l39-completed-workouts
     for(const h of ['','Gepland','Uitgevoerd']){const th=add(tr,'th','',h);th.scope='col';}
     const body=add(comparison,'tbody');
     const compare=(label,planned,actual)=>{const r=add(body,'tr');const h=add(r,'th','',label);h.scope='row';add(r,'td','',planned);add(r,'td','',actual);};
-    compare('Duur',linked?fmtMinutes(session.durationMinutes):'—',fmtMinutes(a.durationMinutes));
+    compare('Duur',linked?sessionTime(session):'—',fmtMinutes(a.durationMinutes));
     compare('TSS / Load',info?num(info.load):'—',num(a.trainingLoad));
     const intervalCount=info?.workout?.steps.filter(s=>s.kind==='work').length??0;
     if(intervalCount&&!info?.workout?.test&&['threshold','vo2max','anaerobic','power'].includes(session?.type))compare('Intervallen',String(intervalCount),'Open evaluatie');
@@ -275,7 +306,7 @@ function renderCompletedWorkouts(activities,week,{host=$('l39-completed-workouts
       const messageEl=add(form,'p','l39-status');messageEl.setAttribute('role','status');
       form.addEventListener('submit',e=>{e.preventDefault();if(generation!==app.authGeneration||!RATINGS.includes(selected))return;
         const current=getSession(a.date),currentRides=activityMatches(current,selectedId===null?app.dashboardRecords:activities);
-        if(!current||['type','group','durationMinutes','protocol','level','templateId','prescribedPhase'].some(k=>current[k]!==session[k])||currentRides.length!==1||currentRides[0].id!==a.id){messageEl.textContent='Koppeling is gewijzigd. Vernieuw het dashboard.';return;}
+        if(!current||['type','group','durationMinutes','protocol','level','templateId','prescribedPhase'].some(k=>current[k]!==session[k])||!samePrivateWorkout(current,session)||currentRides.length!==1||currentRides[0].id!==a.id){messageEl.textContent='Koppeling is gewijzigd. Vernieuw het dashboard.';return;}
         if(!saveFeedback(a.date,selected,a.id)){messageEl.textContent='Niet bewaard. Probeer opnieuw.';return;}
         rating=selected;session.feedback=selected;session.feedbackActivityId=a.id;ratingLine.hidden=false;ratingLine.textContent='Beoordeling: '+ratingLabel[rating];toggle.setAttribute('aria-label','Bewerk evaluatie · '+a.name);
         messageEl.textContent=info?.workout?.test?'Evaluatie bewaard. FTP is niet gewijzigd.':'Evaluatie bewaard. Volgende trainingsvoorstellen houden rekening met je beoordeling.';done.textContent='⌃';
@@ -320,7 +351,7 @@ function calendarEntry(parent,entry,date,phase,mobile=false){
  else{b.dataset.action='cross-edit';b.dataset.crossDate=date;b.dataset.crossId=s.id;}
  const title=a?a.name:sport==='bike'?sessionTitle(s):mobile?CROSS_TYPES[sport]:sport==='strength'?'Krachttraining':'Joggen';
  const load=a?a.trainingLoad:sport==='bike'?workoutInfo(s,phase).load:s.load;
- titleWithIcon(b,sport,title,!!a);add(b,'span','l39-entry-meta',fmtMinutes(a?a.durationMinutes:s.durationMinutes)+' · '+num(load)+' '+(sport==='bike'?'TSS':'load')+(mobile?(a?' · Uitgevoerd':' · Gepland'):''));
+ titleWithIcon(b,sport,title,!!a);add(b,'span','l39-entry-meta',(a?fmtMinutes(a.durationMinutes):sessionTime(s))+' · '+num(load)+' '+(sport==='bike'?'TSS':'load')+(mobile?(a?' · Uitgevoerd':' · Gepland'):''));
  b.title=title+' · '+(a?'Uitgevoerd':'Gepland');
  return b;
 }
@@ -592,7 +623,7 @@ function renderWeekCard(host,start,availability,actual){
       for(const a of rides){const b=add(day,'button','l39-session-button l39-plan-actual');b.type='button';b.dataset.action='plan-completed';b.dataset.date=key;b.dataset.activityId=a.id;
         sportMark(b,'bike');sportIcon(b,'bike');const label=add(b,'span','l39-plan-actual-label','Type analyseren…');label.dataset.planActualLabel=a.id;
         add(b,'span','l39-session-load',fmtMinutes(a.durationMinutes)+' · '+(a.trainingLoad==null?'TSS onbekend':num(a.trainingLoad)+' TSS'));add(b,'span','l39-plan-state','✓ Uitgevoerd');}
-      if(session)add(day,'small','l39-original-plan','Plan: '+sessionTitle(session)+' · '+fmtMinutes(session.durationMinutes)+' · '+(info.loads.get(key)==null?'TSS onbekend':num(info.loads.get(key))+' TSS'));
+      if(session)add(day,'small','l39-original-plan','Plan: '+sessionTitle(session)+' · '+sessionTime(session)+' · '+(info.loads.get(key)==null?'TSS onbekend':num(info.loads.get(key))+' TSS'));
     }else{
     const button=add(day,'button',`l39-session-button${session?'':' rest'}`,
       session?(sessionTitle(session)):
@@ -600,7 +631,7 @@ function renderWeekCard(host,start,availability,actual){
     button.type='button';button.dataset.action='workout';button.dataset.date=key;
     if(session){
       const load=info.loads.get(key);sportMark(button,'bike');sportIcon(button,'bike');
-      add(button,'span','l39-session-load',`${fmtMinutes(session.durationMinutes)} · ${load==null?'TSS onbekend':num(load)+' TSS'}`);
+      add(button,'span','l39-session-load',`${sessionTime(session)} · ${load==null?'TSS onbekend':num(load)+' TSS'}`);
       if(session.planningReason&&!session.manual){button.title=session.planningReason;button.setAttribute('aria-description',session.planningReason);}
     }
     if(key<nowKey()){button.disabled=true;if(session){button.classList.add('l39-plan-missed');add(button,'span','l39-plan-state',actual===null?'Uitvoering onbekend':'Niet geregistreerd');}}
@@ -732,7 +763,7 @@ async function proposeWeek(){
       const templateLevel=t=>FEEDBACK_TYPES.includes(t.type)?recommendLevel(t.type,plannedLevel,feedback,now,t.id).level:1;
       const candidateCache=new Map();
       const candidates=(type,durationMinutes,date)=>{const k=type+':'+durationMinutes+':'+date;if(!candidateCache.has(k)){const rows=libraryCandidates({type,phase:week.phase,discipline,priorities,weekIndex:phaseIndex,recent:feedback,levelFor:templateLevel,durationMinutes,date});candidateCache.set(k,rows);}return candidateCache.get(k);};
-      const exactLoad=s=>{const k=[s.type,s.durationMinutes,s.protocol,s.templateId,s.level,s.prescribedPhase,s.group,s.groupIntensity].join(':');if(!estimates.has(k))estimates.set(k,workoutInfo(s,week).load??NaN);return estimates.get(k);};
+      const exactLoad=s=>{const k=[s.type,s.durationMinutes,s.protocol,s.templateId,s.level,s.prescribedPhase,s.group,s.groupIntensity,s.importedWorkout?.id,s.protocol===PRIVATE_PROTOCOL?JSON.stringify(s.importedWorkout):''].join(':');if(!estimates.has(k))estimates.set(k,workoutInfo(s,week).load??NaN);return estimates.get(k);};
       const priorBase=forecastPlanned(fitness,weekStart,prepared);
       const prior=priorBase&&[...priorBase,...crossForecastRows(crossSessions(weekStart),weekStart===currentWeek?fitness.records??[]:[],now)];
       let fatigueRejected=0;
@@ -945,10 +976,11 @@ async function openWorkout(date){
     app.workoutModal={date,start,capacity,phase,saved:s};
     $('l39-workout-title').textContent=`${prettyDate(date)} · Training aanpassen`;
     const fixed=fixedLabel(available[date]?.workout).toLowerCase();
-    $('l39-workout-type').value=s?(s.group?'group':getTemplate(s.templateId)?.test?'test':s.type):store().manualRestDates(start).includes(date)?'rest':isGroupRide(fixed)?'group':'endurance';
+    $('l39-workout-type').value=s?(s.group?'group':(getTemplate(s.templateId)?.test||s.importedWorkout?.test)?'test':s.type):store().manualRestDates(start).includes(date)?'rest':isGroupRide(fixed)?'group':'endurance';
     $('l39-workout-duration').value=String(s?.durationMinutes|| (capacity<15?60:isGroupRide(fixed)?Math.min(360,Math.floor(capacity/15)*15):Math.max(15,Math.min(60,Math.floor(capacity/15)*15))));
     $('l39-workout-duration').max='360';
-    populateWorkoutTemplates(s?.templateId??(s&&!s.group?LEGACY_SELECTION:''));
+    app.workoutModal.catalog=editorPrivateCatalog();
+    populateWorkoutTemplates(savedPrivateOption(s)??s?.templateId??(s&&!s.group?LEGACY_SELECTION:''));
     configureWorkoutSelection({preferred:s?.level??1,fit:!s});
     $('l39-workout-capacity').textContent=`${fmtMinutes(capacity)} beschikbaar · ${phase?.phase??'Geen fase'}`;
     const reason=$('l39-planning-reason');reason.textContent=s?.manual?'Handmatig aangepast · blijft behouden':s?.planningReason||'';reason.hidden=!reason.textContent;
@@ -957,7 +989,7 @@ async function openWorkout(date){
   }catch(e){status('l39-plan-status',e.message,'error')}
 }
 function populateWorkoutTemplates(selected=''){
- const select=$('l39-workout-template'),type=$('l39-workout-type').value,rows=editorOptions(type,app.workoutModal.saved);
+ const select=$('l39-workout-template'),type=$('l39-workout-type').value,rows=editorOptions(type,app.workoutModal.saved,app.workoutModal.catalog);
  select.replaceChildren();
  for(const row of rows){const o=add(select,'option','',row.title);o.value=row.id;}
  select.value=selected;
@@ -966,7 +998,7 @@ function populateWorkoutTemplates(selected=''){
  select.disabled=!rows.length;
 }
 function configureWorkoutSelection({preferred=1,fit=true}={}){
- const choice=editorSelection($('l39-workout-type').value,$('l39-workout-template').value,app.workoutModal.saved);
+ const choice=editorSelection($('l39-workout-type').value,$('l39-workout-template').value,app.workoutModal.saved,app.workoutModal.catalog);
  const level=$('l39-workout-level'),duration=$('l39-workout-duration');
  const labels={1:'1 · Introductie',2:'2 · Opbouw',3:'3 · Verdieping'};
  level.replaceChildren();
@@ -974,18 +1006,22 @@ function configureWorkoutSelection({preferred=1,fit=true}={}){
  const n=choice.levels.includes(Number(preferred))?Number(preferred):choice.levels[0]??1;
  level.value=choice.levels.length?String(n):'';
  level.disabled=choice.levels.length<=1;$('l39-workout-level-field').hidden=choice.levels.length<=1;
- duration.disabled=choice.type==='rest'||!!choice.test;
- $('l39-workout-duration-field').hidden=choice.type==='rest';
+ duration.disabled=choice.type==='rest'||!!choice.test||!!choice.recipe;
+ $('l39-workout-duration-field').hidden=choice.type==='rest'||!!choice.recipe;
+ const exact=$('l39-workout-exact');exact.hidden=!choice.recipe;exact.textContent=choice.recipe?'Exacte duur · '+choice.exactDuration:'';
  duration.min=String(editorMinimum(choice,n));duration.max=String(choice.max);
- if(fit&&choice.type!=='rest'){
+ if(choice.recipe)duration.value=String(choice.min);
+ else if(fit&&choice.type!=='rest'){
   const min=editorMinimum(choice,n);
-  duration.value=String(choice.test?choice.min:Math.min(choice.max,Math.max(min,Number(duration.value)||min)));
+  const grid=15*Math.round((Number(duration.value)||min)/15);
+  duration.value=String(choice.test?choice.min:Math.min(choice.max,Math.max(min,grid)));
  }
  return choice;
 }
 function readWorkoutControls(){
- const choice=editorSelection($('l39-workout-type').value,$('l39-workout-template').value,app.workoutModal.saved);
+ const choice=editorSelection($('l39-workout-type').value,$('l39-workout-template').value,app.workoutModal.saved,app.workoutModal.catalog);
  const common={date:app.workoutModal.date,durationMinutes:Number($('l39-workout-duration').value),prescribedPhase:app.workoutModal.phase?.phase==='Recovery'?'Herstel':'Opbouw',type:choice.type,protocol:choice.protocol};
+ if(choice.recipe)return {...common,importedWorkout:choice.recipe};
  if(choice.template)return {...common,templateId:choice.templateId,level:choice.levels.length===1?choice.levels[0]:Number($('l39-workout-level').value)};
  return {...common,...(choice.protocol==='progressive'?{level:Number($('l39-workout-level').value)}:{})};
 }
@@ -995,7 +1031,7 @@ function previewWorkoutResult(){
   if(s.type==='rest')return {s,info:null};
   if(s.type==='group')return {s,info:workoutInfo({...s,group:true},app.workoutModal.phase)};
   const old=app.workoutModal.saved;
-  if(old&&old.type===s.type&&old.protocol===s.protocol&&(old.protocol!=='progressive'&&old.protocol!=='library'||old.level===s.level)&&old.templateId===s.templateId&&old.prescribedPhase)s.prescribedPhase=old.prescribedPhase;
+  if(old&&old.type===s.type&&old.protocol===s.protocol&&(old.protocol!=='progressive'&&old.protocol!=='library'||old.level===s.level)&&old.templateId===s.templateId&&samePrivateWorkout(old,s)&&old.prescribedPhase)s.prescribedPhase=old.prescribedPhase;
   // Older fixed protocols may contain a redundant level; retain it only when
   // reopening that exact saved recipe, never display it as a selectable level.
   if(old&&$('l39-workout-template').value===LEGACY_SELECTION&&old.protocol!=='progressive'&&old.level!==undefined)s.level=old.level;
@@ -1007,7 +1043,6 @@ function renderWorkoutPreview(){
   $('l39-copy-workout').disabled=type==='group'||type==='rest';$('l39-export-workout').disabled=type==='group'||type==='rest'||!!template?.variable||!!template?.pattern?.some(s=>s.effort==='max');
   try{
     const {s,info}=previewWorkoutResult();
-    const check=manualWorkoutValidation({type:s.type,durationMinutes:s.durationMinutes,capacity:app.workoutModal.capacity});
     const warning=$('l39-workout-override');warning.hidden=true;warning.textContent='';
     if(s.type==='rest'){$('l39-workout-tss').textContent='0';$('l39-workout-hard').textContent='0';add(steps,'p','l39-caption','Rustdag: geen gestructureerde workout.');return}
     if(info.reason){
@@ -1016,13 +1051,20 @@ function renderWorkoutPreview(){
     }
     $('l39-workout-tss').textContent=num(info.load)+(info.estimatedTest?' (indicatief)':'');$('l39-workout-hard').textContent=formatIntensityMinutes(info.workout.hardMinutes);
     if(s.type==='group')add(steps,'p','l39-caption','Z2-referentie voor TSS; de werkelijke groepsrit is variabel.');
+    if(info.workout.protocol===PRIVATE_PROTOCOL){
+      $('l39-export-workout').disabled=info.workout.test;
+      if(info.workout.steps.some(s=>s.percentFtpLow!==s.percentFtpHigh))add(steps,'p','l39-caption','Bij een vermogensbandbreedte gebruiken de balk en TSS-schatting het middelpunt.');
+      if(info.workout.test)add(steps,'p','l39-caption','Prestatietest: geen automatische export of FTP-wijziging.');
+    }
     if(info.workout.instructions)add(steps,'p','l39-caption',info.workout.instructions+(info.workout.variable||info.workout.steps.some(s=>s.effort==='max')?' Test-TSS is een grove planningindicatie. Volg het vrije testprotocol hier; automatische export is niet gevalideerd.':''));
+    const maxPower=info.workout.protocol===PRIVATE_PROTOCOL&&info.workout.steps.some(s=>s.percentFtp>200)?250:200;
     for(const step of info.workout.steps){
       const slot=add(host,'div','bar-slot');slot.style.flex=String(step.seconds);
-      const bar=add(slot,'div',`bar ${step.kind}`);bar.style.background=step.percentFtp<55?'#9CA3AF':step.percentFtp<=75?'#3B82F6':step.percentFtp<=90?'#22C55E':step.percentFtp<=105?'#EAB308':'#EF4444';bar.style.setProperty('--bar-height',`${Math.max(8,step.percentFtp/200*100)}%`);
-      bar.title=`${step.label} · ${step.seconds<60?step.seconds+'s':Math.round(step.seconds/60*10)/10+'m'} · ${step.effort==='max'?'Maximaal (indicatieve balkhoogte)':step.percentFtp+'% FTP'}`;
-      const row=add(steps,'div','l39-workout-step');add(row,'span','',`${step.label} · ${step.seconds<60?step.seconds+' sec':Math.round(step.seconds/60*10)/10+' min'}`);
-      add(row,'strong','',step.effort==='max'?'Maximaal · vrije weerstand':`${step.percentFtp}% FTP`+(step.cadence?' · '+step.cadence+' rpm':''));
+      const bar=add(slot,'div',`bar ${step.kind}`);bar.style.background=step.percentFtp<55?'#9CA3AF':step.percentFtp<=75?'#3B82F6':step.percentFtp<=90?'#22C55E':step.percentFtp<=105?'#EAB308':'#EF4444';bar.style.setProperty('--bar-height',`${Math.max(8,step.percentFtp/maxPower*100)}%`);
+      const stepDuration=info.workout.protocol===PRIVATE_PROTOCOL&&step.seconds>=60?exactTime(step.seconds):step.seconds<60?step.seconds+'s':Math.round(step.seconds/60*10)/10+'m';
+      bar.title=`${step.label} · ${stepDuration} · ${step.effort==='max'?'Maximaal (indicatieve balkhoogte)':powerTarget(step)+' FTP'}`;
+      const row=add(steps,'div','l39-workout-step');add(row,'span','',`${step.label} · ${stepDuration}`);
+      add(row,'strong','',step.effort==='max'?'Maximaal · vrije weerstand':powerTarget(step)+' FTP'+(step.cadence?' · '+step.cadence+' rpm':''));
     }
     status('l39-workout-modal-status','');
   }catch(e){$('l39-workout-tss').textContent='—';$('l39-workout-hard').textContent='—';
@@ -1034,8 +1076,8 @@ async function saveWorkout(event){
   if(date<nowKey()){status('l39-workout-modal-status','Deze dag is inmiddels verstreken.','error');return;}
   const {s,info}=previewWorkoutResult();
   if(s.type!=='rest'){
-    const check=manualWorkoutValidation({type:s.type,durationMinutes:s.durationMinutes,capacity});
-    if(!check.valid){status('l39-workout-modal-status','Gebruik 15–360 minuten in stappen van 15 minuten.','error');return;}
+    const check=manualWorkoutValidation({type:s.type,durationMinutes:s.durationMinutes,capacity,importedWorkout:s.importedWorkout});
+    if(!check.valid){status('l39-workout-modal-status',s.importedWorkout?'Ongeldige geïmporteerde training.':'Gebruik 15–360 minuten in stappen van 15 minuten.','error');return;}
     if(s.type!=='group'&&info?.reason){status('l39-workout-modal-status',info.reason,'error');return}
   }
   if(app.proposing){status('l39-workout-modal-status','Wacht tot het trainingsvoorstel is afgerond.','error');return;}
@@ -1060,8 +1102,8 @@ async function saveWorkout(event){
   if(s.type==='rest')restDates.push(date);
   else{
     const next={...s,type:s.type==='group'?'endurance':s.type,group:s.type==='group'};
-    const changed=!previous||['type','group','durationMinutes','protocol','level','prescribedPhase','templateId'].some(k=>previous[k]!==next[k]);
-    const saved={...previous,...next,templateId:next.templateId,level:next.level,manual:changed||previous?.manual===true};if(changed){delete saved.feedback;delete saved.feedbackActivityId;delete saved.planningReason;}all.push(saved);
+    const changed=!previous||['type','group','durationMinutes','protocol','level','prescribedPhase','templateId'].some(k=>previous[k]!==next[k])||!samePrivateWorkout(previous,next);
+    const saved={...previous,...next,templateId:next.templateId,level:next.level,manual:changed||previous?.manual===true};if(!next.importedWorkout)delete saved.importedWorkout;if(changed){delete saved.feedback;delete saved.feedbackActivityId;delete saved.planningReason;}all.push(saved);
   }
   storeSessions(start,all,{restDates});$('l39-workout-dialog').close();syncPlanner({automatic:true});
   if(app.activeTab==='calendar')loadCalendar();else if(app.activeTab==='dashboard')loadDashboard();else renderTwoWeeks();
@@ -1095,7 +1137,7 @@ async function deleteWorkout(){
 }
 async function exportWorkout(){
   const b=$('l39-export-workout');if(b.disabled)return;
-  try{const {s,info}=previewWorkoutResult();const saved=getSession(s.date);if(!info?.workout||!saved||saved.group||saved.type!==s.type||saved.durationMinutes!==s.durationMinutes||(saved.protocol||'classic')!==s.protocol||saved.level!==s.level||saved.templateId!==s.templateId)throw Error('Bewaar de gestructureerde training eerst en open hem opnieuw.');
+  try{const {s,info}=previewWorkoutResult();const saved=getSession(s.date);if(!info?.workout||!saved||saved.group||saved.type!==s.type||saved.durationMinutes!==s.durationMinutes||(saved.protocol||'classic')!==s.protocol||saved.level!==s.level||saved.templateId!==s.templateId||!samePrivateWorkout(saved,s))throw Error('Bewaar de gestructureerde training eerst en open hem opnieuw.');
     if(s.date<nowKey())throw Error('Geen export van verstreken dagen.');
     if(!confirm('Exporteer '+info.workout.title+' op '+s.date+' naar je echte Intervals.icu-kalender?'))return;
     b.disabled=true;status('l39-workout-modal-status','Exporteren…');const result=await exportIntervalsWorkout({date:s.date,title:info.workout.title,description:workoutText(info.workout)});status('l39-workout-modal-status','Export bevestigd · event '+result.id,'good');
@@ -1103,7 +1145,7 @@ async function exportWorkout(){
 }
 async function copyWorkout(){
   try{const {info}=previewWorkoutResult();if(!info?.workout)throw new Error('Geen gestructureerde workout om te kopiëren.');
-    await navigator.clipboard.writeText([`# ${info.workout.title}`,...info.workout.steps.map(s=>`- ${s.label} ${s.seconds%60===0?s.seconds/60+'m':s.seconds+'s'} ${s.effort==='max'?'maximaal (vrije weerstand)':s.percentFtp+'%'}${s.cadence?' '+s.cadence+' rpm':''}`)].join('\n'));status('l39-workout-modal-status','Workouttekst gekopieerd.','good');
+    await navigator.clipboard.writeText([`# ${info.workout.title}`,...info.workout.steps.map(s=>`- ${s.label} ${s.seconds%60===0?s.seconds/60+'m':s.seconds+'s'} ${s.effort==='max'?'maximaal (vrije weerstand)':powerTarget(s)}${s.cadence?' '+s.cadence+' rpm':''}`)].join('\n'));status('l39-workout-modal-status','Workouttekst gekopieerd.','good');
   }catch(e){status('l39-workout-modal-status',e.message,'error')}
 }
 
@@ -1150,6 +1192,8 @@ function registerListeners(){
   document.addEventListener('visibilitychange',refreshVisible);window.setInterval(refreshVisible,60000);
   for(const button of document.querySelectorAll('[data-tab]'))button.addEventListener('click',()=>setTab(button.dataset.tab));
   $('l39-settings-link').addEventListener('click',()=>setTab('settings'));
+  $('l39-import-workouts').addEventListener('click',()=>{if(app.userId)$('l39-import-workout-file').click();});
+  $('l39-import-workout-file').addEventListener('change',importWorkouts);
   $('l39-dashboard-refresh').addEventListener('click',()=>{app.activityCache.clear();app.detailCache.clear();app.availability.clear();loadDashboard()});
   $('l39-month-prev').addEventListener('click',()=>{app.month=new Date(app.month.getFullYear(),app.month.getMonth()-1,1);loadCalendar()});
   $('l39-month-next').addEventListener('click',()=>{app.month=new Date(app.month.getFullYear(),app.month.getMonth()+1,1);loadCalendar()});

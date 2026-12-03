@@ -1,3 +1,5 @@
+import {PRIVATE_PROTOCOL} from './src/workouts/private-library.js';
+
 // Les 37: schatting van power-based TSS uit een *voorgeschreven*
 // blokkenworkout. Geen gemeten vermogensdata en geen garantie op
 // gelijkheid met TrainingPeaks / Intervals.icu.
@@ -14,7 +16,7 @@ function checkSteps(workout) {
   let total = 0;
   for (const step of workout.steps) {
     if (!Number.isInteger(step.seconds) || step.seconds < 1 ||
-        !Number.isFinite(step.percentFtp) || step.percentFtp < 0 || step.percentFtp > 200) {
+        !Number.isFinite(step.percentFtp) || step.percentFtp < 0 || step.percentFtp > (workout.protocol===PRIVATE_PROTOCOL?250:200)) {
       throw new Error('Ongeldig trainingsblok.');
     }
     total += step.seconds;

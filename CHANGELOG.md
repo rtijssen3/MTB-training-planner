@@ -2,6 +2,12 @@
 
 All notable changes to the MTB Training Planner are documented in this file.
 
+## [1.5.3] - 2026-12-03
+
+- Add a browser-local, account-specific workout catalogue import. Imported prescriptions preserve original step lengths and power targets.
+- Manually select imported variants without changing automatic planning or the built-in workouts. A selected workout is stored with its session so it remains usable on other devices after plan sync.
+- Do not bundle third-party workout data with the app.
+
 ## [1.0.0] - 2026-11-25
 
 - First stable version: event-based periodization, Friel-inspired skills, progressive and adaptive cycling workouts, calendar, dashboard, availability and explicit Intervals.icu export.

@@ -1,3 +1,4 @@
+import {PRIVATE_PROTOCOL,validPrivateSession} from './private-library.js';
 // Versioned original recipes inspired by training concepts on
 // https://www.formbeat.com/cycling-workouts/ and https://joefrieltraining.com/build-period-overview/.
 // Never edit a published recipe in place; add a new version ID.
@@ -83,8 +84,8 @@ const tests=[
 export const WORKOUT_LIBRARY=Object.freeze([...endurance,...tempo,...threshold,...vo2,...anaerobic,...sprint,...technique,...recovery,...tests].map(Object.freeze));
 const byId=new Map(WORKOUT_LIBRARY.map(x=>[x.id,x]));
 export const getTemplate=id=>byId.get(id)||null;
-export const templateTitle=s=>getTemplate(s?.templateId)?.title??null;
-export function validTemplateSession(s){if(s?.protocol!=='library')return !s?.templateId;const t=getTemplate(s.templateId);return !!t&&s.type===t.type&&!s.group&&t.levels.includes(s.level)&&Number.isInteger(s.durationMinutes)&&s.durationMinutes%15===0&&s.durationMinutes>=minimumDuration(t,s.level)&&s.durationMinutes<=t.max;}
+export const templateTitle=s=>(s?.protocol===PRIVATE_PROTOCOL?s.importedWorkout?.title:getTemplate(s?.templateId)?.title)??null;
+export function validTemplateSession(s){if(s?.protocol===PRIVATE_PROTOCOL)return validPrivateSession(s);if(s?.importedWorkout!==undefined)return false;if(s?.protocol!=='library')return !s?.templateId;const t=getTemplate(s.templateId);return !!t&&s.type===t.type&&!s.group&&t.levels.includes(s.level)&&Number.isInteger(s.durationMinutes)&&s.durationMinutes%15===0&&s.durationMinutes>=minimumDuration(t,s.level)&&s.durationMinutes<=t.max;}
 // Sweetspot first, then a separate sprint series. Introduction follows the user's
 // reference: 15 min warm-up, 2 x 10 min @90%, 5 min recovery after each,
 // 4 x (10 s @150% + 3 min recovery), 5 min cooldown. Higher levels are our own progression.

@@ -209,3 +209,39 @@ test('v1.5.2 Plan Overview shows actual HR and power types, original plan and to
  await expect(page.locator('#l39-activity-details')).toContainText('Geen niveauadvies');
  expect(errors).toEqual([]);
 });
+
+test('private workout bundle imports, preserves exact steps and reopens without catalog',async({page})=>{
+ await login(page);
+ await plan(page);
+ await page.locator('#l39-settings-link').click();
+ const recipe={id:'browser-fixture',title:'Eigen testduur',type:'endurance',steps:[
+  {seconds:600,percentFtp:60,percentFtpLow:55,percentFtpHigh:65,kind:'warmup',label:'Inrijden'},
+  {seconds:2415,percentFtp:67,kind:'endurance',label:'Rustig blok'}
+ ]};
+ const file={name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({version:1,workouts:[recipe]}))};
+ await page.locator('#l39-import-workout-file').setInputFiles(file);
+ await expect(page.locator('#l39-private-library-status')).toContainText('1 toegevoegd');
+ await page.locator('#l39-import-workout-file').setInputFiles(file);
+ await expect(page.locator('#l39-private-library-status')).toContainText('1 al aanwezig');
+ await page.locator('[data-tab=plan]').click();
+ await page.locator('.l39-week-card').first().locator('button[data-action=workout][data-date="2026-11-27"]').click();
+ await page.locator('#l39-workout-type').selectOption('endurance');
+ await page.locator('#l39-workout-template').selectOption('private:browser-fixture');
+ await expect(page.locator('#l39-workout-exact')).toHaveText('Exacte duur · 50m 15s');
+ await expect(page.locator('#l39-workout-steps')).toContainText('55-65% FTP');
+ await expect(page.locator('#l39-workout-tss')).toHaveText(/^[0-9]+$/);
+ await page.locator('#l39-workout-form button[type=submit]').click();
+ await expect(page.locator('#l39-workout-dialog')).not.toBeVisible();
+ const card=page.locator('.l39-week-card').first().locator('button[data-date="2026-11-27"]');
+ await expect(card).toContainText('50m 15s');
+ await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('mtb-private-workouts:v1:')).forEach(k=>localStorage.removeItem(k)));
+ await page.reload();
+ await expect(card).toContainText('Eigen testduur');
+ await card.click();
+ await expect(page.locator('#l39-workout-template')).toHaveValue('private:browser-fixture');
+ await expect(page.locator('#l39-workout-exact')).toHaveText('Exacte duur · 50m 15s');
+ await page.locator('#l39-workout-template').selectOption('steady-aerobic-v1');
+ await expect(page.locator('#l39-workout-duration')).toHaveValue('45');
+ await page.locator('#l39-workout-form button[type=submit]').click();
+ await expect(card).toContainText('Duur Z2');
+});

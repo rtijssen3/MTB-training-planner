@@ -1,3 +1,4 @@
+import {PRIVATE_PROTOCOL,validPrivateSession} from '../workouts/private-library.js';
 export function formatIntensityMinutes(value){
  return Number.isFinite(value)?new Intl.NumberFormat('nl-NL',{maximumFractionDigits:1}).format(value):'—';
 }
@@ -10,8 +11,9 @@ export function summarizePlannedLoads(loads,target=null){
  return {total,missing,delta,knownCount:known.length};
 }
 
-export function manualWorkoutValidation({durationMinutes,capacity,type}){
+export function manualWorkoutValidation({durationMinutes,capacity,type,importedWorkout}){
  if(type==='rest')return {valid:true,overCapacity:false};
+ if(importedWorkout!==undefined)return {valid:validPrivateSession({durationMinutes,type,importedWorkout,protocol:PRIVATE_PROTOCOL}),overCapacity:typeof capacity==='number'&&Number.isFinite(capacity)&&durationMinutes>capacity};
  if(!Number.isInteger(durationMinutes)||durationMinutes<15||durationMinutes>360||durationMinutes%15!==0)return {valid:false,overCapacity:false};
  return {valid:true,overCapacity:typeof capacity==='number'&&Number.isFinite(capacity)&&durationMinutes>capacity};
 }

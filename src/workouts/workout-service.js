@@ -1,3 +1,4 @@
+import {PRIVATE_PROTOCOL,buildPrivateWorkout} from './private-library.js';
 import {createStructuredWorkout} from '../../workout-details-model.js';
 import {estimateWorkoutTss} from '../../workout-load-model.js';
 import {skillWorkout} from '../engine/friel.js';
@@ -10,6 +11,7 @@ export function workoutInfo(s,week){
  }
  try{
    const phase=s.prescribedPhase|| (week?.phase==='Recovery'?'Herstel':'Opbouw');
+   if(s.protocol===PRIVATE_PROTOCOL){const workout=buildPrivateWorkout({...s,prescribedPhase:phase});return {load:estimateWorkoutTss(workout).estimatedTss,workout,reason:null,estimatedTest:workout.test};}
    const builder=s.protocol==='library'?buildLibraryWorkout:s.protocol==='progressive'?buildProgressiveWorkout:['force','skills','anaerobic','power'].includes(s.type)?skillWorkout:createStructuredWorkout;
    const workout=builder({type:s.type,durationMinutes:s.durationMinutes,ftp:300,protocol:s.protocol||'classic',phase,level:s.level,templateId:s.templateId});
    return {load:estimateWorkoutTss(workout).estimatedTss,workout,reason:null,estimatedTest:!!workout.test};
