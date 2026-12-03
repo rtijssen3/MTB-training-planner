@@ -1,4 +1,4 @@
-# MTB Training Planner — v1.5.3
+# MTB Training Planner — v1.5.4
 Dutch cycling planner for XCO, road and gravel. Vanilla JavaScript + Vite; Supabase authentication and persistence; Intervals.icu integration.
 
 ## Local development
@@ -56,3 +56,17 @@ level, longer variants add easy riding on either side of the prescribed core.
 Levels change the number of sets, not the prescribed FTP targets or intra-set
 recovery. Automatic proposals still respect the existing TSS budget, recovery,
 availability and protected session rules.
+
+## v1.5.4 · Mesocycle dashboard
+
+The dashboard compares the latest available Intervals.icu CTL to a reference
+for the same day. The reference starts with the observed CTL on the day before
+the mesocycle and uses the existing 42-day load model, spreading each saved
+week's target evenly over that week. Changes to individual workouts cannot
+move that reference; changing the mesocycle targets can. The ring compares the
+achieved increase since the start against the expected increase so far. If
+there is no meaningful positive expected increase, the recovery week has a
+flat or declining reference, or the starting CTL is missing, no percentage
+is shown. ATL and TSB are workload metrics, not direct
+measurements of recovery. The existing time-by-sport bars and workout cards
+remain below the mesocycle summary.

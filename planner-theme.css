@@ -202,3 +202,29 @@ html{background:var(--bg)}body.l39-body{margin:0!important;background:var(--bg)!
 .l39-plan-done-total{font-weight:600}.l39-plan-remaining-total{font-weight:600}
 
 .l39-plan-progress{display:flex;width:100%;min-width:100px;height:7px;overflow:hidden;border-radius:6px;background:var(--line)}.l39-plan-progress .done{background:#26945b}.l39-plan-progress .planned{background:#628cde}
+
+/* Dashboard: same theme tokens and sport cards, with a CTL ring above the week. */
+.l39-meso-content{display:grid;grid-template-columns:clamp(98px,22vw,132px) minmax(0,1fr);align-items:center;gap:clamp(12px,4vw,36px);margin:7px 0 15px}
+.l39-meso-ring{--meso-fill:0%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) var(--meso-fill),var(--surface3) 0)}
+.l39-meso-ring>div{width:calc(100% - 18px);aspect-ratio:1;background:var(--surface);border-radius:50%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;line-height:1.2}
+.l39-meso-ring strong,.l39-meso-current strong{font-size:clamp(22px,6vw,35px);font-variant-numeric:tabular-nums}
+.l39-meso-ring small,.l39-meso-values>small{font-size:10px;color:var(--muted)}
+.l39-meso-values>small{text-transform:uppercase;letter-spacing:.055em;font-weight:800}
+.l39-meso-current{display:flex;align-items:baseline;gap:2px 8px;flex-wrap:wrap}
+.l39-meso-current span{font-size:11px;font-weight:700;color:var(--muted)}
+.l39-meso-current span.is-positive{color:var(--green)}
+.l39-meso-values p{margin:3px 0 0;font-size:12px}
+.l39-meso-weeks{margin:0 0 12px;padding:0;display:flex;gap:5px;flex-wrap:wrap;list-style:none}
+.l39-meso-weeks li{border:1px solid var(--line);background:var(--surface2);color:var(--muted);border-radius:6px;min-width:28px;padding:3px 4px;box-sizing:border-box;text-align:center;font-size:11px;font-weight:700}
+.l39-meso-weeks li.is-past{color:var(--accent)}
+.l39-meso-weeks li[aria-current=step]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.l39-meso-status,.l39-meso-week-load{display:flex;align-items:baseline;justify-content:space-between;gap:3px 12px;flex-wrap:wrap;font-size:12px}
+.l39-meso-status{border-top:1px solid var(--line);padding-top:10px;font-weight:650}
+.l39-meso-week-load{margin-top:10px}
+.l39-meso-week-load>div{display:flex;gap:3px 10px;flex-wrap:wrap}
+.l39-meso-week-load .l39-caption{font-size:10px}
+.l39-meso-panel #l39-week-footnote{margin:2px 0 0}
+.l39-meso-explain{margin-top:10px;font-size:11px;color:var(--muted)}
+.l39-meso-explain summary{cursor:pointer;width:fit-content;color:var(--accent)}
+.l39-meso-explain p{margin:5px 0 0}
+.l39-dashboard-time .l39-sport-stats{border:0;margin:0;padding:0}

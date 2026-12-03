@@ -1,3 +1,5 @@
+import {mesocycleStatus} from './src/core/mesocycle-ctl.js';
+import {renderDashboardMesocycle} from './src/ui/dashboard-mesocycle.js';
 import {createLocalPlannerStore} from './src/data/local-planner-store.js';
 import {SPORT_LABELS,activitySport,sportTimeStats,calendarDayEntries,calendarDots} from './src/core/sport-presentation.js';
 import {CROSS_TYPES,crossLoad,crossStats,crossSport,matchCross,crossForecastRows,validCrossSession} from './src/core/cross-training.js';
@@ -186,19 +188,17 @@ async function loadDashboard(){
     const [available,activities]=await Promise.all([availabilityForWeek(start,{force:true}),getActivitiesRange(dates[0],dates[6],{force:true})]);
     if(generation!==app.authGeneration||view!==app.renderNumber)return;
     $('l39-current-week-label').textContent=`Week ${weekNumber(start)} · ${prettyDate(dates[0])} – ${prettyDate(dates[6])}`;
-    $('l39-current-phase').textContent=week?.phase||'Geen fase';
     $('l39-week-target').textContent=week?num(week.targetLoad):'—';
-    const finished=activities.filter(a=>a.date<=nowKey());
-    const completed=sumKnownLoads(finished.filter(isCyclingActivity).map(a=>({load:a.trainingLoad})));
-    const planned=weekSessionStats(start);
-    $('l39-week-done').textContent=num(completed.total);
-    $('l39-week-planned').textContent=planned.items.length?num(planned.total)+(planned.missing?' + ?':''):'—';
-    const pct=week&&completed.missing===0?Math.round(completed.total/week.targetLoad*100):null;
-    $('l39-week-percent').textContent=pct===null?'—':`${pct}%`;
-    $('l39-progress-fill').style.width=`${Math.min(100,Math.max(0,pct??0))}%`;
-    $('l39-week-footnote').textContent=`${finished.length} uitgevoerde activiteiten · ${planned.items.length} geplande trainingen`+
-      (completed.missing?` · ${completed.missing} activiteiten zonder load`: '')+
-      (!week?' · Stel een weekdoel in via Plan overview.':indicative?' · Weekdoel indicatief overgenomen uit de eerste mesocycleweek.':'');
+    const finished=activities.filter(a=>a.date<=nowKey()),planned=weekSessionStats(start);
+    const {done,remaining,projected}=planOverviewProgress({dates,today:nowKey(),actual:finished.filter(isCyclingActivity),
+      planned:planned.items.map(s=>({date:s.date,load:planned.loads.get(s.date)}))});
+    const showLoad=s=>num(s.total)+(s.missing?' + ?':'');
+    $('l39-week-done').textContent=showLoad(done);
+    $('l39-week-planned').textContent=showLoad(remaining);
+    $('l39-week-projected').textContent=projected===null?'—':num(projected);
+    $('l39-week-load-note').textContent=(done.missing||remaining.missing?' · Belasting deels onbekend':'')+
+      (!week?' · Geen weekdoel':indicative?' · Weekdoel indicatief':'');
+    renderDashboardMesocycle($('l39-dashboard-body'),{plan:app.plan,today:nowKey(),prettyDate,loading:true});
     const cross=crossSessions(start),matched=matchCross(cross,finished);
     const sportHost=$('l39-cross-dashboard');sportHost.replaceChildren();renderSportStats(sportHost,planned.items,cross,finished);
     const upcoming=$('l39-upcoming');upcoming.replaceChildren();
@@ -219,7 +219,7 @@ async function loadDashboard(){
     renderCompletedWorkouts(finished,week);
     $('l39-dashboard-body').hidden=false;
     status('l39-dashboard-status',app.startupIssue,app.startupIssue?'error':'');
-    loadWellness(generation);
+    loadWellness(generation,view);
   }catch(e){if(generation!==app.authGeneration)return;status('l39-dashboard-status',`Dashboard: ${e.message}`,'error');$('l39-dashboard-body').hidden=true;}
 }
 
@@ -285,16 +285,20 @@ function renderCompletedWorkouts(activities,week,{host=$('l39-completed-workouts
   if(!host.children.length)add(host,'p','l39-caption','Nog geen uitgevoerde trainingen deze week.');
 }
 
-async function loadWellness(generation){
-  try{const current=today(),old=addDays(current,-27);const records=await fetchIntervalsWellness(dateKey(old),dateKey(current));
-    if(generation!==app.authGeneration||!records?.length)return;
-    const latest=records.filter(r=>Number.isFinite(r.ctl)&&Number.isFinite(r.atl)).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
-    if(!latest)return;
-    $('l39-ctl').textContent=Number(latest.ctl).toFixed(1);
-    $('l39-atl').textContent=Number(latest.atl).toFixed(1);
-    $('l39-tsb').textContent=(Number(latest.ctl)-Number(latest.atl)).toFixed(1);
-    $('l39-fitness-date').textContent=latest.date;
-  }catch(e){if(generation===app.authGeneration){$('l39-fitness-date').textContent='Fitnessgegevens niet beschikbaar';console.warn(e)}}
+async function loadWellness(generation,view){
+  const current=today(),now=dateKey(current),old=dateKey(addDays(current,-27)),plan=app.plan;
+  const {anchorDate}=mesocycleStatus(plan,now);
+  const isCurrent=()=>generation===app.authGeneration&&view===app.renderNumber&&plan===app.plan;
+  const render=options=>renderDashboardMesocycle($('l39-dashboard-body'),{plan,today:now,prettyDate,...options});
+  try{
+    // At most one bounded historical request: only if the start anchor is
+    // older than the existing 28-day range. If it fails, keep today's actuals.
+    const [recent,baseline]=await Promise.all([
+      fetchIntervalsWellness(old,now),
+      anchorDate&&anchorDate<old?fetchIntervalsWellness(anchorDate,anchorDate).catch(()=>[]):[]
+    ]);
+    if(isCurrent())render({records:[...recent,...baseline]});
+  }catch(e){if(isCurrent()){render({error:true});console.warn(e);}}
 }
 
 // CALENDAR -------------------------------------------------------

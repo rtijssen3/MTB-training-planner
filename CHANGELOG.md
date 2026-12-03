@@ -2,6 +2,11 @@
 
 All notable changes to the MTB Training Planner are documented in this file.
 
+## [1.5.4] - 2026-12-03
+
+- Show the active mesocycle week, observed CTL vs. expected CTL on the same date, and recent load/recovery balance on the dashboard.
+- Keep sport time and upcoming/completed workouts below; use the Plan Overview rules for remaining and projected cycling load.
+
 ## [1.5.3] - 2026-12-03
 
 - Add 10 original built-in recipes for more varied automatic workout proposals. Longer variants of the new interval workouts extend the easy riding before and after the core without changing its effort or recovery.

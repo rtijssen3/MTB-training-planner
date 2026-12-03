@@ -232,3 +232,72 @@ test('built-in short and long VO2 workouts keep the same core without any import
  await expect(card).toContainText('35/25 in sets');
  await page.reload();await expect(card).toContainText('35/25 in sets');
 });
+
+test('dashboard shows the approved mesocycle ring in light and dark, keeps the time bars/cards and never counts a planned ride twice',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const planFixture={version:2,name:'Voorbeeldblok',start:'2026-11-09',dateEnd:'2026-12-06',weeks:[
+  {start:'2026-11-09',end:'2026-11-15',week:1,phase:'Base',targetLoad:560},
+  {start:'2026-11-16',end:'2026-11-22',week:2,phase:'Base',targetLoad:560},
+  {start:'2026-11-23',end:'2026-11-29',week:3,phase:'Build',targetLoad:560},
+  {start:'2026-11-30',end:'2026-12-06',week:4,phase:'Recovery',targetLoad:360}
+ ]};
+ await page.addInitScript(p=>{
+  const account='synthetic-test-user',today='2026-11-25';
+  localStorage.setItem('mtb-mesocycle:v2:'+account,JSON.stringify(p));
+  localStorage.setItem('mtb-workout-draft:v1:'+account+':2026-11-23',JSON.stringify({version:1,start:'2026-11-23',sessions:[
+   {date:'2026-11-23',type:'endurance',protocol:'classic',durationMinutes:60},
+   {date:today,type:'endurance',protocol:'classic',durationMinutes:60},
+   {date:'2026-11-27',type:'endurance',durationMinutes:60,protocol:'library',level:1,templateId:'steady-aerobic-v1'}]}));
+  window.__testWellness=[{date:'2026-11-08',ctl:48,atl:50},{date:today,ctl:56,atl:66}];
+  window.__testActivities=[{id:'actual-today',start_date_local:today+'T10:00:00',name:'Uitgevoerde voorbeeldrit',type:'Ride',moving_time:3900,icu_training_load:64}];
+ },planFixture);
+ await login(page);
+ await expect(page.locator('#l39-meso-week')).toHaveText('Week 3 van 4');
+ await expect(page.locator('#l39-meso-weeks [aria-current=step]')).toHaveText('3');
+ await expect(page.locator('#l39-current-phase')).toHaveText('Opbouw');
+ await expect(page.locator('#l39-ctl')).toHaveText('56,0');
+ await expect(page.locator('#l39-meso-gain')).toHaveText('(+8,0 sinds start)');
+ await expect(page.locator('#l39-meso-percent')).toHaveText('75%');
+ await expect(page.locator('#l39-meso-expected')).toContainText('58,7');
+ await expect(page.locator('#l39-tsb')).toHaveText('−10,0');
+ await expect(page.locator('#l39-week-done')).toHaveText('64');
+ const remaining=Number(await page.locator('#l39-week-planned').textContent());
+ expect(remaining).toBeGreaterThan(30);expect(remaining).toBeLessThan(55);
+ await expect(page.locator('#l39-week-projected')).toHaveText(String(64+remaining));
+ await expect(page.locator('#l39-cross-dashboard .l39-sport-track')).toHaveCount(3);
+ await expect(page.locator('#l39-upcoming')).toContainText('Duur Z2');
+ const finished=page.locator('#l39-completed-workouts .l39-completed-top');
+ await expect(finished).toContainText('Uitgevoerde voorbeeldrit');await finished.click();
+ await expect(page.locator('#l39-completed-workouts .l39-completed-expanded')).toBeVisible();
+ for(const requested of ['light','dark']){
+  if(await page.locator('html').getAttribute('data-theme')!==requested)await page.locator('#theme-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme',requested);
+  expect(await page.locator('.l39-meso-panel').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ }
+ expect(errors).toEqual([]);
+});
+
+test('older mesocycle retrieves only its one-day start reference and can hide the ring percentage in recovery',async({page})=>{
+ await page.route('**/supabase-client.js',async route=>{
+  const body=mock.replace("if(body.action==='list-wellness')","if(body.action==='list-wellness')window.__wellnessRequests=(window.__wellnessRequests||[]).concat([[body.oldest,body.newest]]);if(body.action==='list-wellness')");
+  return route.fulfill({contentType:'application/javascript',body});
+ });
+ await page.addInitScript(()=>{
+  const weeks=Array.from({length:6},(_,i)=>{
+   const start=Date.UTC(2026,9,19+i*7),date=x=>new Date(x).toISOString().slice(0,10);
+   return {week:i+1,start:date(start),end:date(start+6*86400000),phase:i===5?'Recovery':'Base',targetLoad:250};
+  });
+  localStorage.setItem('mtb-mesocycle:v2:synthetic-test-user',JSON.stringify({version:2,start:weeks[0].start,dateEnd:weeks.at(-1).end,weeks}));
+  window.__testWellness=[{date:'2026-10-18',ctl:56,atl:60},{date:'2026-11-24',ctl:51,atl:53}];
+ });
+ await login(page);
+ await expect(page.locator('#l39-meso-week')).toHaveText('Week 6 van 6');
+ await expect(page.locator('#l39-meso-delta')).toContainText('geen stijging volgens plan');
+ await expect(page.locator('#l39-meso-percent')).toHaveText('—');
+ await expect(page.locator('#l39-ctl')).toHaveText('51,0');
+ expect(await page.evaluate(()=>window.__wellnessRequests)).toContainEqual(['2026-10-18','2026-10-18']);
+ await page.evaluate(()=>{window.__testWellness=[{date:'2026-11-24',ctl:51,atl:53}];});
+ await page.locator('#l39-dashboard-refresh').click();
+ await expect(page.locator('#l39-meso-delta')).toContainText('dag vóór de start ontbreekt');
+ await expect(page.locator('#l39-ctl')).toHaveText('51,0');
+});
