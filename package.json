@@ -12,7 +12,7 @@
     "vite": "6.4.6",
     "@playwright/test": "1.65.1"
   },
-  "version": "1.5.5",
+  "version": "1.5.6",
   "name": "mtb-training-planner",
   "engines": {
     "node": ">=22"

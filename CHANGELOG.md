@@ -2,6 +2,11 @@
 
 All notable changes to the MTB Training Planner are documented in this file.
 
+## [1.5.6] - 2026-12-03
+
+- De uitgebreide telefoonkalender benut in liggende stand de volledige schermbreedte. De weekkolom en alle zeven dagen blijven in beeld; tekst en knoppen aan de randen blijven binnen de veilige zone.
+- De compacte portretkalender en de desktopweergave blijven ongewijzigd.
+
 ## [1.5.5] - 2026-12-03
 
 - Fit the expanded month calendar, including its week summary and all seven day columns, inside iPhone landscape safe areas without horizontal scrolling. Keep the compact portrait calendar and desktop layout.
