@@ -2,6 +2,10 @@
 
 All notable changes to the MTB Training Planner are documented in this file.
 
+## [1.5.5] - 2026-12-03
+
+- Fit the expanded month calendar, including its week summary and all seven day columns, inside iPhone landscape safe areas without horizontal scrolling. Keep the compact portrait calendar and desktop layout.
+
 ## [1.5.4] - 2026-12-03
 
 - Show the active mesocycle week, observed CTL vs. expected CTL on the same date, and recent load/recovery balance on the dashboard.

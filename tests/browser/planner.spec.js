@@ -301,3 +301,55 @@ test('older mesocycle retrieves only its one-day start reference and can hide th
  await expect(page.locator('#l39-meso-delta')).toContainText('dag vóór de start ontbreekt');
  await expect(page.locator('#l39-ctl')).toHaveText('51,0');
 });
+
+test.describe('touch phone month calendar',()=>{
+ test.use({isMobile:true,hasTouch:true,viewport:{width:393,height:852}});
+ test('rotating to landscape fits the week summary and all seven days inside asymmetric safe areas',async({page})=>{
+  await login(page);await plan(page);
+  await page.evaluate(()=>{
+   window.__testActivities=[{id:'long-bike-title',start_date_local:'2026-11-25T10:00:00',name:'Zeer lange naam voor een progressieve duurtraining over het hele parcours',type:'Ride',moving_time:5400,icu_training_load:64}];
+  });
+  await page.locator('[data-tab=calendar]').click();
+  const panel=page.locator('.l39-calendar-panel'),full=page.locator('#l39-calendar-grid'),compact=page.locator('#l39-mobile-calendar');
+  await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content',/viewport-fit=cover/);
+  await expect(compact).toBeVisible();await expect(full).toBeHidden();
+  await expect(panel.locator('.l39-mobile-day[data-date="2026-11-25"]')).toBeVisible();
+  for(const [width,left,right] of [[852,59,59],[852,59,21],[852,21,59],[667,0,0],[568,0,0]]){
+   await page.setViewportSize({width,height:width>=800?393:320});
+   // The Linux browser runners do not have a physical cutout. Inject the
+   // safe-area inputs, leaving the real responsive rules under test.
+   await page.locator('.l39-root').evaluate((node,[left,right])=>{
+    node.style.setProperty('--l39-safe-left',left+'px');node.style.setProperty('--l39-safe-right',right+'px');
+   },[left,right]);
+   await expect(compact).toBeHidden();await expect(full).toBeVisible();
+   await expect(full).toContainText('Zeer lange naam');
+   const geometry=await panel.evaluate(el=>{
+    const rect=node=>node.getBoundingClientRect();
+    const root=el.closest('.l39-root'),style=getComputedStyle(root),p=rect(el);
+    const head=[...el.querySelector('.l39-cal-head').children].map(rect);
+    const rows=[...el.querySelectorAll('.l39-cal-row')].map(row=>[...row.children].map(rect));
+    return {
+     coarse:matchMedia('(pointer:coarse)').matches,
+     docWidth:document.documentElement.clientWidth,docScroll:document.documentElement.scrollWidth,
+     scroll:el.scrollWidth,client:el.clientWidth,x:p.left,right:p.right,
+     paddingLeft:parseFloat(style.paddingLeft),paddingRight:parseFloat(style.paddingRight),
+     aligned:head.length===8&&rows.length>0&&rows.every(cells=>cells.length===8&&cells.every((box,i)=>
+      box.width>0&&Math.abs(head[i].left-box.left)<1&&Math.abs(head[i].right-box.right)<1&&box.left>=p.left&&box.right<=p.right+1))
+    };
+   });
+   expect(geometry.coarse).toBe(true);
+   expect(geometry.docWidth).toBe(width);
+   expect(geometry.paddingLeft).toBe(Math.max(6,left));expect(geometry.paddingRight).toBe(Math.max(6,right));
+   expect(geometry.x).toBeGreaterThanOrEqual(left);expect(geometry.right).toBeLessThanOrEqual(width-right+1);
+   expect(geometry.scroll).toBeLessThanOrEqual(geometry.client+1);expect(geometry.docScroll).toBeLessThanOrEqual(width+1);
+   expect(geometry.aligned).toBe(true);
+  }
+  await page.setViewportSize({width:393,height:852});
+  await page.locator('.l39-root').evaluate(node=>{
+   node.style.removeProperty('--l39-safe-left');node.style.removeProperty('--l39-safe-right');
+  });
+  await expect(compact).toBeVisible();await expect(full).toBeHidden();
+  await panel.locator('.l39-mobile-day[data-date="2026-11-25"]').click();
+  await expect(panel.locator('.l39-mobile-details')).toContainText('Zeer lange naam');
+ });
+});

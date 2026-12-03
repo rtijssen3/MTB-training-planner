@@ -228,3 +228,31 @@ html{background:var(--bg)}body.l39-body{margin:0!important;background:var(--bg)!
 .l39-meso-explain summary{cursor:pointer;width:fit-content;color:var(--accent)}
 .l39-meso-explain p{margin:5px 0 0}
 .l39-dashboard-time .l39-sport-stats{border:0;margin:0;padding:0}
+
+/* With viewport-fit=cover the theme can fill the screen. Keep every control
+   inside the device's safe area, without also adding the ordinary gutter
+   on top of a Dynamic Island / rounded-edge inset. */
+.l39-body .l39-root{
+ --l39-page-gutter:20px;--l39-page-bottom:40px;
+ --l39-safe-left:env(safe-area-inset-left,0px);--l39-safe-right:env(safe-area-inset-right,0px);
+ padding:env(safe-area-inset-top,0px) max(var(--l39-page-gutter),var(--l39-safe-right)) max(var(--l39-page-bottom),env(safe-area-inset-bottom,0px)) max(var(--l39-page-gutter),var(--l39-safe-left))!important;
+}
+@media(max-width:780px){
+ .l39-body .l39-root{--l39-page-gutter:10px;--l39-page-bottom:25px}
+}
+@media(orientation:landscape) and (max-height:540px) and (max-width:1024px) and (pointer:coarse){
+ .l39-body .l39-root:has(#dashboard-section:not([hidden]) #l39-calendar-page:not([hidden])){--l39-page-gutter:6px}
+ .l39-calendar-panel{--l39-landscape-week:clamp(86px,13vw,106px);padding:0;min-width:0}
+ .l39-calendar-panel>.l39-cal-head,.l39-calendar-panel>#l39-calendar-grid,.l39-calendar-panel .l39-cal-row{min-width:0}
+ .l39-calendar-panel>.l39-cal-head,.l39-calendar-panel .l39-cal-row{display:grid;grid-template-columns:var(--l39-landscape-week) repeat(7,minmax(0,1fr))}
+ .l39-calendar-panel>#l39-calendar-grid{display:block}
+ .l39-calendar-panel>.l39-legend{display:flex}
+ .l39-calendar-panel>#l39-mobile-calendar{display:none}
+ .l39-calendar-panel .l39-week-phase{margin-left:var(--l39-landscape-week);gap:3px 8px;flex-wrap:wrap;overflow-wrap:anywhere}
+ .l39-cal-head>div{padding-inline:3px;overflow-wrap:anywhere}
+ .l39-cal-head>.l39-week-summary-head{padding-left:7px!important}
+ .l39-cal-row .l39-week-meta{padding-inline:7px;min-width:0;overflow-wrap:anywhere}
+ .l39-cal-row .l39-week-meta .l39-sport-stat-line{flex-wrap:wrap;gap:2px}
+ .l39-cal-row .l39-week-meta :is(.l39-sport-stat-line,.l39-sport-stat-total) strong{white-space:normal}
+ .l39-cal-row .l39-cal-day{padding-inline:3px}
+}
