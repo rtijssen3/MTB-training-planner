@@ -11,7 +11,7 @@ import {readSnapshot} from './src/data/planner-snapshot.js';
 import {normalizePlannerAvailability,isGroupRide,fixedGroupDates} from './src/core/planner-adapters.js';
 import {optimizeWeek} from './src/engine/week-optimizer.js';
 import {evaluateWeekFatigue} from './src/engine/week-fatigue.js';
-import {disciplineTargets,disciplineQualityOrder,phasePosition,phaseAbilityTargets,phaseQualityOrder,normalizeDiscipline,normalizeLimiter,aerobicFocus} from './src/engine/discipline-policy.js';
+import {disciplineTargets,disciplineQualityOrder,phasePosition,phaseAbilityTargets,phaseWorkoutFocusOrder,normalizeDiscipline,normalizeLimiter,aerobicFocus} from './src/engine/discipline-policy.js';
 import {buildSkillProfile,describeMetric,skillLevel} from './src/engine/skill-profile.js';
 import { raceWeekCount } from './src/engine/event-plan.js';
 // Les 39 – geïntegreerde gebruikersinterface voor bestaande Supabase- en workoutmodellen.
@@ -22,7 +22,7 @@ import { saveCalendarChecked } from './availability-api.js';
 import { fetchIntervalsActivities, fetchIntervalsWellness, testIntervalsConnection, exportIntervalsWorkout, fetchSkillHistory } from './intervals-api.js';
 import { normalizeActivity } from './intervals-model.js';
 import {workoutInfo} from './src/workouts/workout-service.js';
-import {getTemplate,templateTitle,libraryForCategory,libraryCandidates,minimumDuration} from './src/workouts/library.js';
+import {getTemplate,templateTitle,libraryForCategory,libraryCandidates,minimumDuration,workoutFocus} from './src/workouts/library.js';
 import {observedTestResult} from './src/workouts/test-results.js';
 import {LEGACY_SELECTION,editorOptions,editorSelection,editorMinimum} from './src/workouts/editor-selection.js';
 import {progressionLevel,candidateSession,boundaryBlocks} from './src/workouts/progression.js';
@@ -724,6 +724,8 @@ async function proposeWeek(){
       const seen=[];
       if(stimulus?.classes?.some(c=>c.indicators.includes('repeated-vo2-like-intervals-observed')))seen.push('vo2max');
       if(stimulus?.classes?.some(c=>c.indicators.includes('repeated-threshold-like-intervals-observed')))seen.push('threshold');
+      if(stimulus?.classes?.some(c=>c.indicators.includes('sweetspot-efforts-observed')))seen.push('sweetspot');
+      if(stimulus?.classes?.some(c=>c.indicators.includes('tempo-efforts-observed')))seen.push('tempo');
       const plannedLevel=progressionLevel(app.plan,week);
       const levels=Object.fromEntries(FEEDBACK_TYPES.map(type=>[type,recommendLevel(type,plannedLevel,feedback,now)]));
       const levelFor=type=>levels[type]?.level??1;
@@ -745,7 +747,7 @@ async function proposeWeek(){
       const evaluateSchedule=fitness&&prior?(sessions,protectedSessions)=>evaluateWeekFatigue({...fitness,prior,sessions:sessions.map(asLoad),protectedSessions:protectedSessions.map(asLoad),end:dates[6],recentHard}):null;
       const result=optimizeWeek({dates:weekDates(weekStart),availability:usable,target:groupOnly?0:remainingTarget,
         maxQuality:groupOnly?0:phasePolicy.maxQualitySessions,blocked:[...new Set([...phasePolicy.blockedQualityDates,...boundary])],
-        qualityTypes:phaseQualityOrder(app.plan.discipline,week.phase,app.plan.limiter,seen,position,phaseIndex),phase:week.phase,preferLong:aerobicFocus(app.plan.discipline,week.phase,app.plan.limiter),
+        qualityTypes:phaseWorkoutFocusOrder(app.plan.discipline,week.phase,app.plan.limiter,seen,position,phaseIndex),phase:week.phase,preferLong:aerobicFocus(app.plan.discipline,week.phase,app.plan.limiter),
         sessionCandidates:candidates,sessionLoad:exactLoad,evaluateSchedule,previous:existing,
         desiredQuality:groupOnly?0:Math.min(phasePolicy.maxQualitySessions,week.phase==='Base'&&position<.5?1:2),
         fixed:groups,groupIntensity,reserved,restDates,reservedLoadFor:s=>workoutInfo(s,week).load??NaN,groupLoadFor:(durationMinutes,groupIntensity)=>workoutInfo({type:'endurance',group:true,groupIntensity,durationMinutes},week).load??NaN,
@@ -949,7 +951,7 @@ async function openWorkout(date){
     app.workoutModal={date,start,capacity,phase,saved:s};
     $('l39-workout-title').textContent=`${prettyDate(date)} · Training aanpassen`;
     const fixed=fixedLabel(available[date]?.workout).toLowerCase();
-    $('l39-workout-type').value=s?(s.group?'group':getTemplate(s.templateId)?.test?'test':s.type):store().manualRestDates(start).includes(date)?'rest':isGroupRide(fixed)?'group':'endurance';
+    $('l39-workout-type').value=s?(s.group?'group':workoutFocus(s)):store().manualRestDates(start).includes(date)?'rest':isGroupRide(fixed)?'group':'endurance';
     $('l39-workout-duration').value=String(s?.durationMinutes|| (capacity<15?60:isGroupRide(fixed)?Math.min(360,Math.floor(capacity/15)*15):Math.max(15,Math.min(60,Math.floor(capacity/15)*15))));
     $('l39-workout-duration').max='360';
     populateWorkoutTemplates(s?.templateId??(s&&!s.group?LEGACY_SELECTION:''));
@@ -1141,7 +1143,7 @@ function handleActions(event){
     const date=target.dataset.date,id=target.dataset.activityId;openCompleted(date,id);
     if($('l39-activity-dialog').open){const all=[...new Map([...app.activityCache.values()].flat().filter(a=>a.date===date).map(a=>[a.id,a])).values()];const week=effectivePlanWeek(app.plan,weekStartOf(parseDate(date)),weekStartOf(today())).week;
       const observed=target.querySelector('[data-plan-actual-label]')?.dataset.observedType,session=getSession(date);
-      const allowed=!!session&&observed===session.type;
+      const allowed=!!session&&observed===workoutFocus(session);
       const host=add($('l39-activity-details'),'div','l39-completed-workouts');renderCompletedWorkouts(all,week,{host,selectedId:id,feedbackAllowed:allowed});host.querySelector('.l39-completed-top')?.click();}
   }
   if(action==='availability')openAvailability(target.dataset.week);
