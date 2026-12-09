@@ -1,4 +1,4 @@
-import {getTemplate,validTemplateSession} from '../workouts/library.js';
+import {getTemplate,validTemplateSession,workoutFocus} from '../workouts/library.js';
 import {isQuality} from '../workouts/progression.js';
 
 // Bounded, deterministic beam search. Keep different load/quality/placement states,
@@ -37,7 +37,7 @@ function searchWeek({dates,availability,target,phase='Build',maxQuality=2,desire
  const baseline={sessions:sortSessions([...locked.values()]),estimatedKnownLoad:protectedLoad,unknownFixed,automaticQuality:0,protectedQuality,desiredAutomaticQuality:wanted};
  const finish=(state,extra={})=>({...baseline,...extra,sessions:sortSessions(state.sessions.map(s=>{
    if(s.manual===true)return s;
-   const d=s.date,n=cap(d),q=isQuality(s),rank=qualityTypes.indexOf(s.type);
+   const d=s.date,n=cap(d),q=isQuality(s),rank=qualityTypes.indexOf(workoutFocus(s));
    const motive=s.group?'Vaste groepsrit · '+(s.groupIntensity==='easy'?'rustig duurwerk':'telt mee als kwaliteit en belasting'):q?
     'Kerntraining '+phase+(rank===0?' · eerste faseprioriteit':' · passende faseprikkel')+(n<=SHORT?' · kort trainingsmoment':' · langere dag als alternatief'):
     getTemplate(s.templateId)?.category==='recovery'?'Rustige belasting passend bij herstel':s.type==='skills'?'Cadansprikkel met rustig duurwerk':n>=LONG?'Ruime beschikbaarheid benut voor duurvermogen':'Duurbelasting passend in het resterende TSS-doel';
@@ -57,7 +57,7 @@ function searchWeek({dates,availability,target,phase='Build',maxQuality=2,desire
     for(const x of keep){const s=x.s,key=signature(s),q=isQuality(s);
      if(seen.has(key)||q&&(!limit||busy.has(d))||s.durationMinutes>n||s.durationMinutes<15)continue;
      seen.add(key);
-     const typeIndex=qualityTypes.indexOf(s.type),typeBit=typeIndex>=0?1<<typeIndex:0;
+     const typeIndex=qualityTypes.indexOf(workoutFocus(s)),typeBit=typeIndex>=0?1<<typeIndex:0;
      const placement=q?(n<=SHORT?24:n<=105?2:-20)-Math.max(0,s.durationMinutes-75)*.22:
       n>=LONG?(s.durationMinutes/15)*(preferLong?4:3):s.durationMinutes/90;
      const priority=q?(typeIndex<0?0:Math.max(0,8-2*typeIndex)):s.type==='skills'&&phase==='Base'?1.5:0;

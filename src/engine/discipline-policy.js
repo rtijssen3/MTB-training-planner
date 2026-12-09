@@ -40,3 +40,21 @@ export function phaseQualityOrder(d,phase,limiter='auto',seen=[],position=0,inde
  const focus=TYPE[normalizeLimiter(limiter)];
  return [...order].sort((a,b)=>Number(seen.includes(a))-Number(seen.includes(b))||Number(b===focus)-Number(a===focus));
 }
+
+/** Distinct workout focus, separate from the durable muscular skill and session type.
+ * Quality slots and fatigue limits remain unchanged. */
+export function phaseWorkoutFocusOrder(d,phase,limiter='auto',seen=[],position=0,index=0){
+ if(phase==='Recovery')return [];
+ const late=position>=.5,discipline=normalizeDiscipline(d);
+ let order=phaseQualityOrder(d,phase,limiter,[],position,index);
+ if(phase==='Base'&&!late){
+  order=order.filter(x=>x!=='threshold');
+  const first=discipline==='xco'&&limiter!=='muscular'?[order[0],'sweetspot','tempo',...order.slice(1),'threshold']:['sweetspot','tempo',...order,'threshold'];
+  order=first;
+ }else if(phase==='Base'){
+  const at=order.indexOf('threshold');order.splice(at+1,0,'sweetspot','tempo');
+ }else if(phase==='Build'){
+  const at=order.indexOf('threshold');order.splice(at+1,0,'sweetspot','tempo');
+ }
+ return [...new Set(order)].filter(Boolean).sort((a,b)=>Number(seen.includes(a))-Number(seen.includes(b)));
+}

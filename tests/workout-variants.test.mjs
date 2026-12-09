@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildLibraryWorkout,getTemplate,libraryCandidates,minimumDuration} from '../src/workouts/library.js';
+import {buildLibraryWorkout,getTemplate,libraryCandidates,minimumDuration,workoutFocus} from '../src/workouts/library.js';
 import {workoutInfo} from '../src/workouts/workout-service.js';
 import {optimizeWeek} from '../src/engine/week-optimizer.js';
 import {isQuality} from '../src/workouts/progression.js';
@@ -39,7 +39,7 @@ test('vary time without varying the core, including recovery and the original po
 test('each new workout is a built-in automatic candidate when its phase and time fit',()=>{
  for(const id of added){
   const t=getTemplate(id);
-  const options={type:t.type,phase:t.phases[0],discipline:t.disciplines[0],durationMinutes:minimumDuration(t)};
+  const options={type:workoutFocus(t),phase:t.phases[0],discipline:t.disciplines[0],durationMinutes:minimumDuration(t)};
   assert.ok(libraryCandidates(options).some(s=>s.templateId===id),id);
   assert.ok(libraryCandidates({...options,durationMinutes:minimumDuration(t)-15}).every(s=>s.templateId!==id),id);
   assert.ok(libraryCandidates({...options,phase:'Recovery'}).every(s=>s.templateId!==id),id);
