@@ -33,7 +33,14 @@ const tempo=[
  Q('sweetspot-finish','Sweet Spot met versnelling','threshold','muscular',[m(8,88,'Sweet Spot'),m(2,96,'Drempel')],[2,3,4],{category:'tempo',phases:BASE,gap:240}),
  Q('sprint-sweetspot','Sprint Building Sweetspot','threshold','muscular',[],[1,1,1],{category:'tempo',secondary:['power','anaerobic'],disciplines:['xco','road'],phases:['Build'],gap:0,min:60,warmupSeconds:900,cooldownSeconds:300,sequenceByLevel:[{tempoMinutes:10,sprints:4},{tempoMinutes:12,sprints:5},{tempoMinutes:15,sprints:6}]})
 ];
+const additionalMuscular=[
+ Q('tempo-20','Tempo · 20 min','threshold','muscular',[m(20,85,'Tempo')],[1,2,3],{category:'tempo',phases:BASE,gap:300}),
+ Q('sweetspot-15','Sweet Spot · 15 min','threshold','muscular',[m(15,92,'Sweet Spot')],[2,3,4],{category:'sweetspot',phases:BASE,gap:300}),
+ Q('sweetspot-20','Sweet Spot · 20 min','threshold','muscular',[m(20,90,'Sweet Spot')],[1,2,3],{category:'sweetspot',phases:BASE,gap:300})
+];
 const threshold=[
+ Q('threshold-15','Threshold 15 min','threshold','muscular',[m(15,98,'Drempel')],[1,2,3],{phases:['Base','Build','Peak'],gap:300}),
+ Q('threshold-20','Threshold 20 min','threshold','muscular',[m(20,100,'Drempel')],[1,2,3],{phases:['Base','Build','Peak'],gap:300}),
  Q('threshold-long','Threshold lange blokken','threshold','muscular',[m(20,98,'Drempel')],[1,2,2],{disciplines:['road','gravel'],phases:BASE,gap:300}),
  Q('threshold-10','Threshold 10 min','threshold','muscular',[m(10,100,'Drempel')],[2,3,4],{phases:BASE,gap:240}),
  Q('threshold-build-settle','Drempel · opbouwen en vasthouden','threshold','muscular',[m(3,87,'Aanloop'),m(2,96,'Naar drempel'),b(90,104,'Boven drempel'),b(90,99,'Vasthouden')],[2,3,4],{phases:BASE,gap:180,aerobicFill:[.55,63,61]}),
@@ -90,7 +97,7 @@ const tests=[
  T('test-sprint','5/15-sec sprinttest','power','power',[max(5,190,'5 s maximaal'),r(360),max(15,185,'15 s maximaal'),r(360),max(5,190,'5 s maximaal')],45,{instructions:'Vrije weerstand, veilige locatie, volledige recuperatie. Geen vast vermogensplafond.'}),
  T('test-decoupling','Z2-decouplingtest','endurance','aerobic',[z(100,65,'Constante Z2; houd vermogen en houding stabiel')],120,{quality:false,instructions:'Vermijd stops en variabele belasting; registreer hartslag en vermogen. Herhaal minstens tweemaal voor vergelijking.'})
 ];
-export const WORKOUT_LIBRARY=Object.freeze([...endurance,...tempo,...threshold,...vo2,...anaerobic,...sprint,...technique,...recovery,...tests].map(Object.freeze));
+export const WORKOUT_LIBRARY=Object.freeze([...endurance,...tempo,...additionalMuscular,...threshold,...vo2,...anaerobic,...sprint,...technique,...recovery,...tests].map(Object.freeze));
 const byId=new Map(WORKOUT_LIBRARY.map(x=>[x.id,x]));
 export const getTemplate=id=>byId.get(id)||null;
 export const templateTitle=s=>getTemplate(s?.templateId)?.title??null;
@@ -137,10 +144,12 @@ export function buildLibraryWorkout({templateId,type,durationMinutes,level=1,ftp
  add(b(cool,48,'Cooling-down','cooldown'));
  return {type,title:t.title,templateId:t.id,protocol:'library',level,durationMinutes,ftp,phase,steps,hardMinutes:steps.filter(s=>s.kind==='work').reduce((n,s)=>n+s.seconds,0)/60,test:!!t.test,variable:!!t.variable,quality:t.quality,instructions:t.instructions??'',primary:t.primary,secondary:t.secondary};
 }
-export function libraryForCategory(type){return WORKOUT_LIBRARY.filter(t=>type==='test'?t.test:!t.test&&t.type===type);}
+// The persisted type remains threshold for historical compatibility. Workout focus is derived from the immutable recipe ID.
+export function workoutFocus(s){const t=getTemplate(s?.templateId)||s;if(t?.test)return 'test';if(t?.type!=='threshold')return t?.type;if(t.category==='sweetspot'||/sweetspot/.test(t.id||''))return 'sweetspot';if(t.category==='tempo')return 'tempo';return 'threshold';}
+export function libraryForCategory(type){return WORKOUT_LIBRARY.filter(t=>type==='test'?t.test:!t.test&&workoutFocus(t)===type);}
 export function minimumDuration(t,level=1){const warm=(t.warmupSeconds??(t.quality||t.test?720:360))+(t.cooldownSeconds??(t.quality||t.test?480:240)),active=t.pattern?prescribedBlocks(t,level).reduce((n,s)=>n+s.seconds,0):0;return Math.max(t.min,15*Math.ceil((warm+active)/900));}
 export function libraryCandidates({type,phase,discipline,priorities={},weekIndex=0,recent=[],levelFor=()=>1,durationMinutes,date=''}){
- const suitable=WORKOUT_LIBRARY.filter(t=>!t.test&&(type==='recovery'?t.category==='recovery':t.type===type&&(phase==='Recovery'?t.category==='recovery'||t.type==='skills':t.category!=='recovery'))&&t.disciplines.includes(discipline)&&(t.phases.includes(phase)||(phase==='Base'&&['vo2max','power'].includes(t.type)))&&durationMinutes>=t.min&&durationMinutes<=t.max);
+ const suitable=WORKOUT_LIBRARY.filter(t=>!t.test&&(type==='recovery'?t.category==='recovery':workoutFocus(t)===type&&(phase==='Recovery'?t.category==='recovery'||t.type==='skills':t.category!=='recovery'))&&t.disciplines.includes(discipline)&&(t.phases.includes(phase)||(phase==='Base'&&['vo2max','power'].includes(t.type))||(phase==='Peak'&&workoutFocus(t)==='threshold'&&['threshold-8-v1','threshold-10-v1'].includes(t.id)))&&durationMinutes>=t.min&&durationMinutes<=t.max);
  const scores=(t,i)=>{
   const recentRows=recent.filter(x=>x.templateId===t.id&&x.completed===true),last=recentRows[0],age=last?.date&&date?(Date.parse(date)-Date.parse(last.date))/86400000:Infinity,recentEnough=age>=0&&age<=21;
   const repeat=recentEnough&&recentRows.length===1&&['easy','good'].includes(last.rating)?3:0;
