@@ -1,4 +1,8 @@
-# MTB Training Planner — v1.5.7
+# MTB Training Planner — v1.5.8
+
+## v1.5.8 · Distinct workout focus
+
+Tempo, sweet spot and threshold have separate editor categories and planner priorities. Historical workout IDs and stored session types are unchanged. Completed power efforts use separate intensity thresholds; HR remains an estimate.
 Dutch cycling planner for XCO, road and gravel. Vanilla JavaScript + Vite; Supabase authentication and persistence; Intervals.icu integration.
 
 ## Local development
