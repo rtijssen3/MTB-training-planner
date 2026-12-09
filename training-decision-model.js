@@ -14,7 +14,7 @@ const round = x => Math.round(x * 10)/10;
 export function evidenceForActivity(a) {
   if (!a || typeof a !== 'object') throw new TypeError('Activity object required');
   const zones = a.zMinutes && typeof a.zMinutes === 'object' ? a.zMinutes : {};
-  const zonesComplete = a.zonesStatus === 'complete' && Array.from({length:7}, (_,i)=>minutes(zones[`Z${i+1}`]) !== null).every(Boolean);
+  const zonesComplete = a.powerMeter!==false && a.zonesStatus === 'complete' && Array.from({length:7}, (_,i)=>minutes(zones[`Z${i+1}`]) !== null).every(Boolean);
   const z = i => minutes(zones[`Z${i}`]);
   const z3z4 = zonesComplete ? round(z(3)+z(4)) : null;
   const z5z7 = zonesComplete ? round(z(5)+z(6)+z(7)) : null;
@@ -28,13 +28,17 @@ export function evidenceForActivity(a) {
   // The upstream sanitized interval intensity is a percentage of FTP.
   const sprintLike = valid.filter(i => i.intensity >= 150 && i.durationMin > 0 && i.durationMin <= 1);
   const sustainedVo2 = valid.filter(i => i.intensity >= 105 && i.intensity <= 140 && i.durationMin >= 2 && i.durationMin <= 8);
-  const sustainedThreshold = valid.filter(i => i.intensity >= 90 && i.intensity <= 105 && i.durationMin >= 6);
+  const sustainedThreshold = valid.filter(i => i.intensity >= 95 && i.intensity <= 105 && i.durationMin >= 6);
+  const sustainedSweetspot=valid.filter(i=>i.intensity>=88&&i.intensity<95&&i.durationMin>=6);
+  const sustainedTempo=valid.filter(i=>i.intensity>=76&&i.intensity<88&&i.durationMin>=6);
   // An intervalSummary may be truncated; absence of intervals proves nothing.
   const intervalCoverage = a.intervalsTruncated === true ? 'truncated' : items.length > 0 ? 'available' : 'missing';
   const indicators = [];
   if (sprintLike.length) indicators.push('explosive-efforts-observed');
   if (sustainedVo2.length >= 2) indicators.push('repeated-vo2-like-intervals-observed');
-  if (sustainedThreshold.length >= 2) indicators.push('repeated-threshold-like-intervals-observed');
+  if (sustainedThreshold.length >= 2 || sustainedThreshold.some(i=>i.durationMin>=15)) indicators.push('repeated-threshold-like-intervals-observed');
+  if(sustainedSweetspot.length>=2||sustainedSweetspot.some(i=>i.durationMin>=15))indicators.push('sweetspot-efforts-observed');
+  if(sustainedTempo.length>=2||sustainedTempo.some(i=>i.durationMin>=20))indicators.push('tempo-efforts-observed');
   if (zonesComplete && z5z7 >= 12) indicators.push('substantial-high-zone-time');
   if (zonesComplete && z3z4 >= 20) indicators.push('substantial-moderate-zone-time');
   return {
@@ -134,14 +138,12 @@ export function classifyCompletedWorkout(a) {
   const sweet=Number.isFinite(a.sweetSpotMinutes)?a.sweetSpotMinutes:0;
   if(vo2&&threshold)return result('mixed','Gemengd · VO₂max / threshold');
   if(vo2)return result('vo2max','VO₂max-prikkel');
-  if(threshold){
-    const strong=(a.intervalSummary||[]).some(i=>i.durationMin>=6&&i.intensity>=95&&i.intensity<=105);
-    if(!strong&&sweet>=20)return result('sweetspot','Sweet spot · drempelprikkel');
-    return result('threshold','Threshold-prikkel');
-  }
+  if(threshold)return result('threshold','Threshold-prikkel');
+  if(has('sweetspot-efforts-observed'))return result('sweetspot',sprint?'Sweet spot + sprintprikkel':'Sweet spot');
   if(sprint)return result('mixed','Sprintprikkel / gemengd');
   if(has('substantial-high-zone-time'))return result('mixed','Gemengd · hoge intensiteit');
   if(sweet>=20)return result('sweetspot','Sweet spot (geschat)');
+  if(has('tempo-efforts-observed'))return result('tempo','Tempo');
   if(has('substantial-moderate-zone-time'))return result('mixed','Gemengd / tempo');
   if(total>=10&&zones.Z1/total>=.85)return result('recovery','Herstel (geschat)');
   if(total>=15&&(zones.Z1+zones.Z2)/total>=.85&&zones.Z2>=10)return result('endurance','Duur (geschat)');
