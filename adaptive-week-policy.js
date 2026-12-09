@@ -32,7 +32,7 @@ export function deriveAdaptiveWeekPolicy({reportActivities = [], unknownDates = 
     const ev = evidenceForActivity(raw);
     const indicators = ev.indicators;
     const repeated = indicators.includes('repeated-vo2-like-intervals-observed') ||
-      indicators.includes('repeated-threshold-like-intervals-observed');
+      indicators.includes('repeated-threshold-like-intervals-observed') || indicators.includes('sweetspot-efforts-observed') || indicators.includes('tempo-efforts-observed');
     const explosive = indicators.includes('explosive-efforts-observed');
     const high = indicators.includes('substantial-high-zone-time');
     const moderate = indicators.includes('substantial-moderate-zone-time');
@@ -60,7 +60,7 @@ export function deriveAdaptiveWeekPolicy({reportActivities = [], unknownDates = 
   const remarks = [];
   const qualityTypes = completedQualityKinds.has('vo2max') && !completedQualityKinds.has('threshold')
     ? ['threshold','vo2max'] : uncertainDates.length ? ['threshold','vo2max'] : ['vo2max','threshold'];
-  if (qualityDates.length) remarks.push(`${qualityDates.length} dag(en) met herhaalde threshold-/VO₂max-achtige vermogensintervallen herkend; geen gegarandeerde trainingsclassificatie.`);
+  if (qualityDates.length) remarks.push(`${qualityDates.length} dag(en) met herhaalde tempo-/sweetspot-/threshold-/VO₂max-achtige vermogensintervallen herkend; geen gegarandeerde trainingsclassificatie.`);
   if (uncertainDates.length) remarks.push(`${uncertainDates.length} dag(en) met onvoldoende of gemengde intensiteit: conservatieve beperking van nieuwe intensieve trainingen.`);
   if (classes.some(c=>c.measurement==='heart-rate')) remarks.push('Hartslagtrainingen tellen mee voor Load; hartslagzones worden niet gelijkgesteld aan vermogenszones.');
   if (!classes.length) remarks.push('Deze week zijn geen uitgevoerde activiteiten geanalyseerd.');
