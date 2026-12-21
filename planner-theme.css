@@ -265,3 +265,7 @@ html{background:var(--bg)}body.l39-body{margin:0!important;background:var(--bg)!
  .l39-calendar-panel .l39-week-phase{padding-right:calc(8px + var(--l39-safe-right))}
  .l39-calendar-panel>.l39-legend{padding-left:calc(7px + var(--l39-safe-left));padding-right:calc(7px + var(--l39-safe-right))}
 }
+
+.l39-timeline-week small.calendar-week{color:var(--text);font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
+.l39-body .l39-timeline-week[aria-current=date]{box-shadow:inset 0 -3px #68b7ff}
+#l39-replan-status:empty{display:none}
