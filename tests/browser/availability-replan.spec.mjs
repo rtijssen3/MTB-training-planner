@@ -5,7 +5,10 @@ import {createMesocycle} from '../../planner-model.js';
 test('availability only replans the saved week, including empty weeks and ISO rollover',async({page})=>{
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  page.on('dialog',async d=>{errors.push(d.message());await d.dismiss()});
+  page.on('dialog',async d=>{
+    if(d.type()==='confirm'&&d.message().startsWith('Herstel de vorige beschikbaarheid'))return d.accept();
+    errors.push(d.message());await d.dismiss();
+  });
   await page.clock.setFixedTime(new Date('2026-12-23T12:00:00Z'));
   const mocks={
     'supabase-client.js':'export const supabase={};',
@@ -42,9 +45,13 @@ test('availability only replans the saved week, including empty weeks and ISO ro
     p.storeSessions('2026-12-28',[ride('2026-12-29'),ride('2026-12-30',true)],{restDates:['2027-01-01']});
     p.registerListeners();p.renderTimeline();await p.renderTwoWeeks();
   },createMesocycle({start:'2026-12-21',weeks:8,baseLoad:200}));
-  await expect(page.locator('.calendar-week').first()).toHaveText('KW 52');
-  await expect(page.locator('.calendar-week').nth(1)).toHaveText('KW 53');
-  await expect(page.locator('.calendar-week').nth(2)).toHaveText('KW 1');
+  await expect(page.locator('.calendar-week').first()).toHaveText('W52');
+  await expect(page.locator('.calendar-week').nth(1)).toHaveText('W53');
+  await expect(page.locator('.calendar-week').nth(2)).toHaveText('W1');
+  await expect(page.locator('.training-week').nth(1)).toHaveText('2');
+  await expect(page.locator('.plan-controls #l39-new-plan')).toHaveClass('l39-secondary');
+  await expect(page.locator('#l39-propose')).toHaveText('Beide weken plannen');
+  await expect(page.locator('.l39-week-footer + .l39-week-days')).toHaveCount(2);
   const read=start=>page.evaluate(d=>window.planner.sessions(d),start);
   const current='2026-12-21',next='2026-12-28',initial=await read(current);
   const submit=async(i,changes)=>{
@@ -60,10 +67,25 @@ test('availability only replans the saved week, including empty weeks and ISO ro
   expect(updated[0].manual).toBe(true);
   expect(updated[1].durationMinutes).toBeLessThanOrEqual(90);
   await expect(page.locator('#l39-replan-status')).toContainText('Handmatige training');
+  const panel=page.locator('.week-changes');
+  await panel.locator('summary').click();
+  await expect(panel.locator('.change-row')).toHaveCount(2);
+  await expect(panel).toContainText('Nog gepland:');
+  expect(updated[1].planningReason).toContain('90 min beschikbaar');
   await submit(0,{'2026-12-24':0});
   expect(await read(current)).toEqual(initial.slice(0,1));
   expect(await read(next)).toEqual(updated);
-  await page.evaluate(()=>window.offline=true);
+  await panel.getByRole('button',{name:'Ongedaan maken'}).click();
+  await expect(page.locator('#l39-replan-status')).toContainText('hersteld');
+  expect(await read(current)).toEqual(initial);
+  expect(await page.evaluate(()=>window.minutes['2026-12-24'])).toBe(60);
+  expect(await read(next)).toEqual(updated);
+  await submit(0,{'2026-12-24':0});
+  await page.evaluate(()=>window.minutes['2026-12-24']=30);
+  await panel.getByRole('button',{name:'Ongedaan maken'}).click();
+  await expect(page.locator('#l39-replan-status')).toContainText('Niet hersteld');
+  expect(await read(current)).toEqual(initial.slice(0,1));
+  await page.evaluate(()=>{window.minutes['2026-12-24']=0;window.offline=true;});
   await submit(0,{'2026-12-24':90});
   await expect(page.locator('#l39-replan-status')).toContainText('niet bijgewerkt');
   expect(await read(current)).toEqual(initial.slice(0,1));

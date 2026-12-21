@@ -269,3 +269,35 @@ html{background:var(--bg)}body.l39-body{margin:0!important;background:var(--bg)!
 .l39-timeline-week small.calendar-week{color:var(--text);font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
 .l39-body .l39-timeline-week[aria-current=date]{box-shadow:inset 0 -3px #68b7ff}
 #l39-replan-status:empty{display:none}
+
+/* Plan overview: keep the load comparison above the scrollable day strip. */
+.plan-controls,.change-heading{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.l39-body #l39-new-plan.l39-secondary{background:transparent;color:var(--muted);border-color:var(--line)}
+.l39-body #l39-new-plan:hover{color:var(--text);border-color:var(--accent)}
+.l39-body #l39-propose[hidden]{display:none!important}
+.l39-week-card{container-type:inline-size}
+.l39-week-card-head{cursor:default;flex-wrap:wrap}
+.l39-week-card-head button,.week-changes button{font-size:12px;padding:7px 10px}
+.l39-week-footer{display:block;padding:10px 14px;border:0;border-bottom:1px solid var(--line)}
+.l39-week-load-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:baseline;gap:6px 10px;text-align:left;font-variant-numeric:tabular-nums}
+.l39-week-load-summary :is(.week-delta,.l39-plan-progress,.l39-capacity-warning,small:last-child:not(.week-target)){grid-column:1/-1}
+.l39-week-load-summary .week-target{color:var(--text);font-weight:600}
+.l39-week-load-summary small{font-size:12px}
+.l39-week-load-summary .week-delta{order:2}
+.l39-week-load-summary .l39-plan-progress{order:1}
+.l39-week-load-summary .l39-capacity-warning{order:3}
+.week-changes{border-bottom:1px solid var(--line);padding:8px 14px;font-size:12px}
+.change-heading{justify-content:space-between;align-items:baseline}
+.change-heading details{flex:1;min-width:120px}
+.change-heading summary{cursor:pointer;color:var(--text);font-weight:600;padding:7px 0}
+.change-row{display:flex;gap:6px;flex-wrap:wrap;padding:5px 0}
+.week-changes small{display:block;margin-top:5px;font-size:12px;color:var(--muted)}
+#l39-planning-reason:not([hidden]){display:grid;gap:4px;padding:10px 12px;border-left:3px solid var(--accent);line-height:1.45}
+#l39-planning-reason strong{color:var(--text)}
+@container(max-width:680px){
+  .l39-week-load-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .l39-week-load-summary strong{font-size:12px}
+  .l39-week-card-head{padding:10px}
+  .l39-week-footer,.week-changes{padding:8px 10px}
+  .change-heading details[open]{flex-basis:100%}
+}
