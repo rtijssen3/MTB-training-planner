@@ -301,3 +301,7 @@ html{background:var(--bg)}body.l39-body{margin:0!important;background:var(--bg)!
   .l39-week-footer,.week-changes{padding:8px 10px}
   .change-heading details[open]{flex-basis:100%}
 }
+.l39-week-load-summary .bike-metric{display:grid;gap:3px}
+.bike-metric span,.cross-breakdown{font-size:12px;color:var(--muted)}
+.cross-breakdown{margin-top:8px;line-height:1.6}
+.cross-breakdown summary{cursor:pointer}
