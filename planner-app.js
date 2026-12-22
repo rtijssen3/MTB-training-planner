@@ -619,6 +619,11 @@ function weekSnapshot(start){
 function activitySignature(rows){
   return JSON.stringify(rows.map(a=>[a.id,a.date,a.trainingLoad,a.durationMinutes]).sort());
 }
+// Match the whole TSS shown on each ride. Keep engine inputs at full precision.
+const cardTss=value=>Number.isFinite(value)?Math.round(value):null;
+function cardLoadTotal(items,week){
+  return sumKnownLoads(items.map(s=>({load:cardTss(workoutInfo(s,week).load)})));
+}
 function renderReplan(container,start,days){
   const r=lastReplan;
   if(!r||r.start!==start||r.plan!==app.plan||r.day!==nowKey()||r.after!==weekSnapshot(start))return;
@@ -639,7 +644,8 @@ function renderReplan(container,start,days){
     const row=add(details,'div','change-row');
     add(row,'b','',day);add(row,'span','',before+' → '+after);
   }
-  const total=items=>sumKnownLoads(items.filter(s=>s.date>=r.day&&!r.occupiedDates.includes(s.date)).map(s=>({load:workoutInfo(s,effectivePlanWeek(r.plan,start,weekStartOf(today())).week).load})));
+  const week=effectivePlanWeek(r.plan,start,weekStartOf(today())).week;
+  const total=items=>cardLoadTotal(items.filter(s=>s.date>=r.day&&!r.occupiedDates.includes(s.date)),week);
   const old=total(r.existing),next=total(r.merged);
   if(!old.missing&&!next.missing)add(details,'div','','Nog gepland: '+old.total+' → '+next.total+' TSS');
   const undo=add(header,'button','l39-secondary','Ongedaan maken');
@@ -742,12 +748,10 @@ function renderWeekCard(host,start,availability,actual){
   container.insertBefore(foot,days);
   add(title,'small','',` · Beschikbaar: ${fmtMinutes(keys.reduce((s,k)=>s+(availability[k]?.available_minutes??0),0))}`);
   const totals=add(foot,'div','l39-week-load-summary');
-  // Round each ride as shown on its day card before adding the week.
-  const rounded=value=>Number.isFinite(value)?Math.round(value):null;
   const {done,remaining,actualKnown,projected}=planOverviewProgress({
     dates:keys,today:nowKey(),
-    actual:actual===null?null:bikeActual.map(a=>({...a,trainingLoad:rounded(a.trainingLoad)})),
-    planned:pending.map(s=>({date:s.date,load:rounded(info.loads.get(s.date))}))
+    actual:actual===null?null:bikeActual.map(a=>({...a,trainingLoad:cardTss(a.trainingLoad)})),
+    planned:pending.map(s=>({date:s.date,load:cardTss(info.loads.get(s.date))}))
   });
   const duration=rows=>rows.every(s=>Number.isFinite(s.durationMinutes))?rows.reduce((n,s)=>n+s.durationMinutes,0):null;
   const fmtLoad=s=>num(s.total)+(s.missing?' + ?':'')+' TSS';
@@ -918,7 +922,11 @@ async function proposeWeek(changedWeek=null,undo=null){
       const projection=fitness&&prior?forecastFitness({...fitness,planned:[...prior,...result.sessions.map(asLoad)],end:dates[6]}):null;
       if(fatigueRejected)warnings.push(`Week ${weekNumber(weekStart)}: Fitness/Fatigue-prognose beperkt intensiteit of extra TSS (${fatigueRejected} complete weekalternatieven niet passend).`);
       if(projection?.some(p=>p.date>=weekStart&&p.tsb<-30))warnings.push(`Week ${weekNumber(weekStart)}: voorspelde Form onder −30 ondanks behoud van vaste/handmatige trainingen; beoordeel herstel en pas deze zo nodig aan.`);
-      const budget=groupOnly?0:remainingTarget,shortfall=Math.max(0,budget-result.estimatedKnownLoad);
+      const suggestions=result.sessions
+        .filter(s=>s.date>=now && !occupiedDates.includes(s.date))
+         .map(s=>s.manual===true||s.protocol==='library'||s.group?s:({date:s.date,...candidateSession(s.type,s.durationMinutes,levelFor(s.type),week.phase),group:!!s.group,planningReason:s.planningReason}));
+      const displayed=cardLoadTotal(suggestions,week);
+      const budget=groupOnly?0:remainingTarget,shortfall=Math.max(0,budget-displayed.total);
       if(!groupOnly)warnings.push(`Week ${weekNumber(weekStart)}: ${result.automaticQuality+result.protectedQuality} geplande kerntraining(en), waarvan ${result.protectedQuality} vast/handmatig; ${result.comparedWeeks??0} complete weekalternatieven vergeleken. ${Math.round((completedLoad+result.estimatedKnownLoad)/week.targetLoad*100)}% van weekdoel inclusief uitgevoerd.`);
       const freeDates=weekDates(weekStart).filter(d=>!result.sessions.some(s=>s.date===d)&&usable[d]?.available_minutes>=15);
       for(const d of dates){const capacity=usable[d]?.available_minutes??0,s=result.sessions.find(x=>x.date===d);
@@ -931,14 +939,11 @@ async function proposeWeek(changedWeek=null,undo=null){
         const capacity=Number.isFinite(result.capacityUpperBound)?` Maximale bibliotheekbelasting zonder herstelprognose: ${num(result.capacityUpperBound)} TSS.`:'';
         const explanation=result.shortfallReason==='capacity'?'De beschikbare tijd, vaste ritten en fase-/niveaukeuzes laten geen 97% toe. Verhoog bij voorkeur de duur/beschikbaarheid, niet de intervalintensiteit.':result.shortfallReason==='recovery-or-search'?'Herstelregels hebben alternatieven afgewezen; de zoekmethode kan ook een beperking zijn.':result.shortfallReason==='search-or-discrete-load'?'Geen passend alternatief gevonden binnen de workoutstappen en zoekruimte.':'Binnen de gekozen TSS-marge of overige randvoorwaarden.';
         const recovered=Number.isFinite(result.firstPassLoad)&&result.estimatedKnownLoad>result.firstPassLoad+.01?` Extra zoekronde leverde ${num(result.estimatedKnownLoad-result.firstPassLoad)} TSS op.`:'';
-        warnings.push(`Week ${weekNumber(weekStart)}: voorstel ${num(result.estimatedKnownLoad)} / ${num(budget)} TSS (tekort ${num(shortfall)}). ${explanation}${capacity}${recovered}`);
+        warnings.push(`Week ${weekNumber(weekStart)}: voorstel ${num(displayed.total)} / ${num(budget)} TSS (tekort ${num(shortfall)}). ${explanation}${capacity}${recovered}`);
       }
       if(!result.unknownFixed&&budget<week.targetLoad-completedLoad&&weekStart!==currentWeek)warnings.push(`Week ${weekNumber(weekStart)}: effectief automatisch voorstelbudget ${num(budget)} TSS; mesocycledoel ${num(week.targetLoad)} TSS.`);
       if(result.estimatedKnownLoad>(groupOnly?0:remainingTarget)+.01)warnings.push(`Week ${weekNumber(weekStart)}: vaste/handmatige workouts overschrijden het resterende automatische TSS-budget; ze blijven behouden.`);
       if(groups.length)warnings.push('Groepsrit meegerekend volgens gekozen intensiteitsprofiel; gemengd en zwaar tellen als kwaliteit.');
-      const suggestions=result.sessions
-        .filter(s=>s.date>=now && !occupiedDates.includes(s.date))
-         .map(s=>s.manual===true||s.protocol==='library'||s.group?s:({date:s.date,...candidateSession(s.type,s.durationMinutes,levelFor(s.type),week.phase),group:!!s.group,planningReason:s.planningReason}));
       if(!suggestions.length&&!groupOnly&&!reservedDates.size)warnings.push(`Week ${weekNumber(weekStart)}: geen passende trainingen mogelijk; oude automatische toekomstige workouts worden bij bevestiging verwijderd.`);
       for(const s of suggestions){
         if(s.manual||s.group||!s.planningReason)continue;
@@ -958,7 +963,7 @@ async function proposeWeek(changedWeek=null,undo=null){
           shortfall>=1?(result.shortfallReason==='capacity'||!Object.values(usable).some(d=>d.available_minutes>=15)?
             'Onvoldoende vrije tijd voor een extra passende training.':fatigueRejected?
             'De herstelprognose beperkte de keuze.':'Geen betere combinatie gevonden binnen de weekregels.'):'',
-        completedLoad,remainingTarget,budget,estimatedLoad:result.estimatedKnownLoad,originalTarget:week.targetLoad,projection,fatigueRejected,levels});
+        completedLoad,remainingTarget,budget,estimatedLoad:displayed.missing?null:displayed.total,originalTarget:week.targetLoad,projection,fatigueRejected,levels});
     }
     if(!prepared.length){
       status('l39-plan-status',warnings.join(' ')||'Geen resterende trainingsmomenten beschikbaar.','error');

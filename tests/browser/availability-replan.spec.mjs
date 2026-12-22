@@ -97,7 +97,7 @@ test('availability only replans the saved week, including empty weeks and ISO ro
   const panel=page.locator('.week-changes');
   await panel.locator('summary').click();
   await expect(panel.locator('.change-row')).toHaveCount(2);
-  await expect(panel).toContainText('Nog gepland:');
+  await expect(panel).toContainText('Nog gepland: 86 → 133 TSS');
   expect(updated[1].planningReason).toContain('90 min beschikbaar');
   await submit(0,{'2026-12-24':0});
   expect(await read(current)).toEqual(initial.slice(0,1));
