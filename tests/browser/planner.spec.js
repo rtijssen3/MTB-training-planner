@@ -391,3 +391,29 @@ test('v1.5.8 separate tempo sweet spot and threshold workout categories survive 
  await page.locator('#l39-workout-dialog [data-action=close-dialog]').first().click();
  await page.reload();await day.click();await expect(page.locator('#l39-workout-type')).toHaveValue('threshold');await expect(page.locator('#l39-workout-template')).toHaveValue('threshold-10-v1');expect(errors).toEqual([]);
 });
+
+test('glass interface keeps dock, dashboard cards and both themes usable at desktop and phone widths',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await login(page);await plan(page);await page.locator('[data-tab=dashboard]').click();
+ await expect(page.locator('#l39-dashboard-body')).toBeVisible();
+ for(const width of [1440,390,320]){
+  await page.setViewportSize({width,height:844});
+  const nav=page.locator('.l39-tabs');
+  await expect(nav.getByRole('button',{name:'Dashboard'})).toBeVisible();
+  expect(await nav.evaluate(el=>{const r=el.getBoundingClientRect();return getComputedStyle(el).position==='fixed'&&r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})).toBe(true);
+  await expect(page.locator('.l39-training-group')).toHaveCount(2);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+  for(const mode of ['light','dark']){
+   if(await page.locator('html').getAttribute('data-theme')!==mode)await page.locator('#theme-toggle').click();
+   await expect(page.locator('html')).toHaveAttribute('data-theme',mode);
+   await expect(page.locator('#l39-ctl')).toBeVisible();
+  }
+  await nav.getByRole('button',{name:'Calendar'}).click();
+  if(width<=600){await expect(page.locator('#l39-mobile-calendar')).toBeVisible();}
+  else{await expect(page.locator('#l39-calendar-grid')).toBeVisible();}
+  await nav.getByRole('button',{name:'Plan overview'}).click();
+  await expect(page.locator('#l39-timeline')).toBeVisible();
+  await nav.getByRole('button',{name:'Dashboard'}).click();
+ }
+ expect(errors).toEqual([]);
+});

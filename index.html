@@ -7,6 +7,7 @@
   <title>MTB Training Planner</title>
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./planner-theme.css">
+  <link rel="stylesheet" href="./planner-glass.css">
 </head>
 <body class="l39-body">
 <main class="container l39-root">
@@ -28,7 +29,7 @@
   <!-- Binnen dashboard-section: geen navigatie vóór authenticatie -->
   <section id="dashboard-section" hidden>
     <header class="l39-topbar">
-      <div class="l39-brand"><span class="l39-brand-mark">◈</span><span>MTB <strong>TRAINING PLANNER</strong></span></div>
+      <div class="l39-brand"><span class="l39-brand-mark"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19 10.5 5l4.8 8.3 2.2-3.3L22 19Z"/><path d="m8 10 2.5 2 2-1.6"/></svg></span><span>MTB <strong>TRAINING PLANNER</strong></span></div>
       <div class="l39-top-actions"><button type="button" class="l39-iconbutton" id="theme-toggle" aria-label="Wissel licht/donker" title="Wissel licht/donker">☀</button>
         <span id="user-email" class="l39-user-email"></span>
         <button class="l39-iconbutton" id="l39-settings-link" type="button" aria-label="Instellingen" title="Instellingen">⚙</button>
@@ -36,9 +37,9 @@
       </div>
     </header>
     <nav class="l39-tabs" aria-label="Hoofdnavigatie">
-      <button type="button" data-tab="dashboard" class="l39-tab active" aria-selected="true">◫ <span>Dashboard</span></button>
-      <button type="button" data-tab="calendar" class="l39-tab" aria-selected="false">▦ <span>Calendar</span></button>
-      <button type="button" data-tab="plan" class="l39-tab" aria-selected="false">⌁ <span>Plan overview</span></button>
+      <button type="button" data-tab="dashboard" class="l39-tab active" aria-selected="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/></svg> <span>Dashboard</span></button>
+      <button type="button" data-tab="calendar" class="l39-tab" aria-selected="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4"/></svg> <span>Calendar</span></button>
+      <button type="button" data-tab="plan" class="l39-tab" aria-selected="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M3 18h18M4 13l4 2 4-6 4 2 4-6"/><path d="M3 4v14"/></svg> <span>Plan overview</span></button>
     </nav>
 
     <section class="l39-page" id="l39-dashboard">
@@ -68,7 +69,7 @@
           </details>
         </section>
         <section class="l39-panel l39-dashboard-time" aria-label="Trainingstijd deze week"><div id="l39-cross-dashboard"></div></section>
-        <section class="l39-panel"><div class="l39-panel-top"><h2>Komende trainingen</h2><button type="button" class="l39-text-button" data-action="go-plan">Plan aanpassen →</button></div><div id="l39-upcoming" class="l39-upcoming"></div><div class="l39-panel-top l39-completed-heading"><h2>Uitgevoerde trainingen</h2></div><div id="l39-completed-workouts" class="l39-completed-workouts"></div></section>
+        <section class="l39-panel l39-training-lists"><section class="l39-training-group" aria-labelledby="l39-upcoming-heading"><div class="l39-panel-top"><h2 id="l39-upcoming-heading">Komende trainingen</h2><button type="button" class="l39-text-button" data-action="go-plan">Plan aanpassen →</button></div><div id="l39-upcoming" class="l39-upcoming"></div></section><section class="l39-training-group" aria-labelledby="l39-completed-heading"><div class="l39-panel-top l39-completed-heading"><h2 id="l39-completed-heading">Uitgevoerde trainingen</h2></div><div id="l39-completed-workouts" class="l39-completed-workouts"></div></section></section>
       </div>
     </section>
 
@@ -92,7 +93,7 @@
     </section>
 
     <section class="l39-page" id="l39-settings-page" hidden>
-      <div class="l39-page-heading"><div><p class="l39-kicker">ACCOUNT & PROFIEL</p><h1>Instellingen</h1><p class="l39-muted">Je standaardbeschikbaarheid en gegevenskoppelingen.</p><p class="l39-caption">v1.5.9 · Planoverzicht en weekplanning</p></div></div>
+      <div class="l39-page-heading"><div><p class="l39-kicker">ACCOUNT & PROFIEL</p><h1>Instellingen</h1><p class="l39-muted">Je standaardbeschikbaarheid en gegevenskoppelingen.</p><p class="l39-caption">v1.6.0 · Glass interface</p><p class="l39-caption">Achtergrondfoto: <a href="https://unsplash.com/photos/matterhorn-reflected-in-tranquil-lake-at-sunrise-zermatt-7bYsjkMTqpw" target="_blank" rel="noopener noreferrer">Ilia Bronskiy op Unsplash</a>.</p></div></div>
       <section class="l39-panel"><h2>Standaardweek</h2><p class="l39-caption">Deze instellingen worden nog steeds via de bestaande Supabase-opslag bewaard.</p><h3 id="total-hours"></h3><div id="availability-list"></div><button id="save-button" type="button" disabled>Standaardweek opslaan</button></section>
       <section class="l39-panel"><h2>Cloudopslag trainingsplan</h2><p class="l39-caption">Synchroniseer bewaarde trainingsplannen en workouts tussen apparaten. Beschikbaarheid blijft in de bestaande Supabase-tabellen.</p><label><input type="checkbox" id="l39-cloud-enabled"> Automatisch synchroniseren na bewaren</label><div class="l39-actions" style="margin-top:12px"><button id="l39-cloud-sync" class="l39-primary" type="button">Synchroniseer nu</button><button id="l39-cloud-backup" class="l39-secondary" type="button">Download lokale back-up</button></div><details><summary>Bij een synchronisatieconflict</summary><p class="l39-caption">Kies pas na controle welke versie je wilt behouden.</p><div class="l39-actions"><button id="l39-cloud-local" class="l39-secondary" type="button">Behoud lokale versie</button><button id="l39-cloud-remote" class="l39-secondary" type="button">Behoud cloudversie</button></div></details><p id="l39-cloud-status" role="status" class="l39-status"></p></section><section class="l39-panel"><h2>Intervals.icu</h2><p class="l39-caption">Je persoonlijke API-key staat alleen op de server bij Supabase.</p><button id="l39-test-connection" class="l39-secondary" type="button">Test verbinding</button><p id="l39-connection-status" role="status"></p></section>
     </section>

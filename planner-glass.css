@@ -1,0 +1,362 @@
+/* Glass desktop interface. Original MTB UI selectors.
+   Preview photo: Ilia Bronskiy, Unsplash (Matterhorn reflected in tranquil lake). */
+@media (min-width:1024px) and (hover:hover) and (pointer:fine) {
+:root[data-theme=dark] {
+  --bg:#0b1521; --surface:#18232c; --surface2:rgba(24,36,47,.80); --surface3:rgba(204,223,236,.18);
+  --line:rgba(223,238,249,.20); --text:#f5f8fc; --muted:#c0ccd8; --accent:#9bc6ff;
+  --green:#77dda8; --blue:#79b8f5; --orange:#f6bf7a; --red:#ff9b9b; --radius:24px;
+  --concept-glass:rgba(10,22,32,.65); --concept-inner:rgba(16,28,40,.54); --concept-nav:rgba(12,21,30,.83);
+}
+:root[data-theme=light]{
+  --concept-glass:rgba(255,255,255,.82);--concept-inner:rgba(255,255,255,.54);--concept-nav:rgba(255,255,255,.92);
+  --bg:#e0e9ed;--surface:#eaf1f5;--line:rgba(62,85,105,.24);--radius:24px;
+}
+body.l39-body{
+  background:linear-gradient(180deg,rgba(6,16,24,.34),rgba(4,13,22,.55) 58%,rgba(5,14,24,.72)),url('./assets/matterhorn.jpg') center center/cover fixed!important;
+  font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+  font-weight:400; -webkit-font-smoothing:antialiased;
+}
+[data-theme=light] body.l39-body{
+  background:linear-gradient(180deg,rgba(246,250,252,.72),rgba(233,242,248,.8)),url('./assets/matterhorn.jpg') center center/cover fixed!important;
+}
+.l39-body .l39-root{--l39-page-gutter:clamp(24px,3.8vw,64px);--l39-page-bottom:110px;max-width:1760px!important}
+.l39-topbar {padding:24px 0 17px;border-bottom:1px solid var(--line);gap:18px}
+.l39-brand{font-weight:400;font-size:15px;letter-spacing:-.025em;color:var(--text);gap:10px}
+.l39-brand strong{font-weight:550;letter-spacing:.045em;font-size:12px}
+.l39-brand-mark{width:38px;height:38px;border-radius:12px;color:var(--text);border-color:var(--line);background:var(--concept-glass);font-size:24px}
+.l39-body .l39-iconbutton{border-radius:50%;background:var(--concept-glass);color:var(--text);border:1px solid var(--line);width:38px}
+.l39-top-actions{gap:9px}
+.l39-user-email{font-weight:500;max-width:185px}
+.l39-body .l39-logout{background:var(--concept-glass);border:1px solid var(--line);color:var(--text);width:auto;border-radius:100px;padding:10px 15px}
+.l39-page-heading{margin:24px 0 17px;align-items:flex-end}
+.l39-body .l39-page-heading h1{font-size:clamp(35px,3.5vw,53px);letter-spacing:-.048em;line-height:1.04;font-weight:450}
+.l39-kicker{font-size:10px;font-weight:550;letter-spacing:.13em;color:var(--muted);margin:0 0 10px}
+.l39-page-heading .l39-muted{font-size:15px;font-weight:400;line-height:1.45;margin:10px 0 0}
+.l39-status:empty{display:none}
+.l39-body .l39-panel,.l39-training-group{
+  border-radius:24px;padding:22px;border:1px solid var(--line);background:var(--concept-glass);
+  backdrop-filter:blur(19px) saturate(1.05);box-shadow:0 12px 40px rgba(0,0,0,.10);
+  margin-bottom:16px;min-width:0;
+}
+.l39-body .l39-panel-top h2,.l39-training-group h2{font-size:17px;font-weight:500;letter-spacing:-.015em}
+.l39-panel-top{gap:12px;margin-bottom:17px}
+.l39-panel-top button{width:auto}
+.l39-body .l39-secondary{background:var(--concept-inner)!important;color:var(--text)!important;border-color:var(--line)!important;border-radius:100px;font-weight:500!important}
+.l39-body .l39-primary{border-radius:100px;font-weight:550!important}
+.l39-body .l39-text-button{font-weight:500!important}
+.l39-body .l39-tabs{
+  position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:15;
+  display:flex;align-items:center;gap:7px;min-width:0;width:max-content;padding:6px;margin:0;
+  background:var(--concept-nav);backdrop-filter:blur(27px) saturate(1.2);border:1px solid var(--line);
+  border-radius:100px;box-shadow:0 12px 36px #0004;
+}
+.l39-body .l39-tab{display:flex;align-items:center;justify-content:center;gap:9px;width:auto;min-height:44px;padding:11px 20px;border-radius:100px;font-weight:450!important;color:var(--muted)!important}
+.l39-body .l39-tab.active{background:#f5f8fc!important;color:#172633!important;box-shadow:none;font-weight:600!important}
+[data-theme=light] .l39-body .l39-tab.active{background:#223648!important;color:#fff!important}
+.l39-tab svg{width:20px;height:20px;flex-shrink:0}
+.l39-body .l39-tab:hover:not(.active){background:var(--concept-inner)!important;color:var(--text)!important}
+#l39-dashboard-body{display:grid;grid-template-columns: minmax(0,1.1fr) minmax(0,.9fr);gap:16px;align-items:stretch}
+#l39-dashboard-body>.l39-panel{margin-bottom:0}
+.l39-body .l39-meso-panel{display:flex;flex-direction:column;justify-content:space-between}
+.l39-meso-panel .l39-kicker{color:var(--muted);text-transform:none;letter-spacing:0;font-size:14px}
+.l39-body .l39-meso-panel h2{font-size:29px;font-weight:450;letter-spacing:-.04em}
+.l39-phase-tag{border-radius:99px;background:rgba(112,201,156,.10);color:var(--green);border-color:rgba(112,201,156,.32);font-weight:500;padding:6px 12px}
+.l39-meso-content{grid-template-columns:146px minmax(0,1fr);gap:25px;margin:3px 0 18px}
+.l39-meso-ring{background:conic-gradient(var(--accent) var(--meso-fill),var(--surface3) 0);box-shadow:0 4px 20px rgba(0,0,0,.12)}
+.l39-meso-ring>div{background:var(--surface);width:calc(100% - 13px)}
+.l39-meso-ring strong{font-size:35px;font-weight:450}
+.l39-meso-ring small{font-size:11px;color:var(--muted)}
+.l39-meso-current strong{font-size:54px;font-weight:400;letter-spacing:-.05em;line-height:1.05}
+.l39-meso-values>small{font-size:12px;letter-spacing:0;text-transform:none;font-weight:450}
+.l39-meso-current span{font-size:12px;font-weight:450}
+.l39-meso-values p{font-size:13px;font-weight:400}
+.l39-meso-weeks{gap:7px}
+.l39-meso-weeks li{border-radius:10px;min-width:34px;padding:7px 8px;background:var(--concept-inner);font-weight:500}
+.l39-meso-status{padding-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.l39-meso-status span{border:1px solid var(--line);background:var(--concept-inner);padding:12px;border-radius:14px;font-weight:400}
+.l39-meso-status strong{font-weight:500;font-variant-numeric:tabular-nums;font-size:22px;margin:0 3px 0 5px}
+.l39-meso-week-load{margin-top:15px;font-size:13px}
+.l39-meso-week-load strong{font-weight:500}
+.l39-meso-explain{margin-top:12px}
+.l39-dashboard-time{display:flex;flex-direction:column;justify-content:center}
+.l39-dashboard-time #l39-cross-dashboard{width:100%}
+.l39-dashboard-time .l39-sport-stats{gap:16px}
+.l39-dashboard-time .l39-sport-stat-head{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:2px}
+.l39-dashboard-time .l39-sport-stat-head strong{font-size:22px;font-weight:450;letter-spacing:-.025em}
+.l39-dashboard-time .l39-sport-stat-head small{font-size:12px}
+.l39-dashboard-time .l39-sport-stat-line span{font-size:14px;font-weight:500}
+.l39-dashboard-time .l39-sport-stat-line strong{font-size:16px;font-weight:450;font-variant-numeric:tabular-nums}
+.l39-dashboard-time .l39-sport-track{height:9px;margin:10px 0 0;background:var(--surface3)}
+.l39-dashboard-time .l39-sport-load{margin-top:4px}
+.l39-dashboard-time .l39-sport-stat-total{margin-top:3px;padding-top:16px}
+.l39-dashboard-time .l39-sport-stat-total span{font-size:14px}
+.l39-dashboard-time .l39-sport-stat-total strong{font-size:25px;font-weight:450;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+#l39-dashboard-body>.l39-training-lists{grid-column:1/-1;background:none;border:0;padding:0;box-shadow:none;backdrop-filter:none;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:16px;}
+.l39-training-group{margin:0;display:flex;flex-direction:column}
+.l39-training-group .l39-panel-top{margin:0 0 14px;padding:0;border:0}
+.l39-body .l39-upcoming-card{border:1px solid var(--line);background:var(--concept-inner);border-radius:15px;padding:11px 14px}
+.l39-body .l39-upcoming-card:hover{background:var(--surface2);border-color:var(--accent)}
+.l39-upcoming-date strong{font-size:21px;font-weight:500;color:var(--text)}
+.l39-upcoming-date{width:55px;flex-basis:55px}
+.l39-upcoming-body strong{font-weight:500;font-size:14px}
+.l39-body .l39-upcoming-card.l39-sport-card{min-height:66px}
+.l39-upcoming-arrow{font-weight:400}
+.l39-body .l39-training-add{border-radius:100px;padding:8px;font-size:12px;color:var(--muted)}
+/* Calendar: preserve its eight-column summary + weekdays layout. */
+.l39-body .l39-calendar-panel{padding:10px 12px 8px;overflow-x:auto!important}
+.l39-cal-head{border:0;background:transparent;letter-spacing:.06em;font-weight:500;font-size:10px}
+.l39-cal-row{border:0;gap:5px;margin-bottom:7px}
+.l39-week-meta,.l39-cal-day{border:1px solid var(--line);border-radius:12px;background:var(--concept-inner)}
+.l39-week-meta{padding:10px 9px}
+.l39-cal-day{padding:7px}
+.l39-cal-day.today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.l39-cal-day-header strong{font-weight:500}
+.l39-cal-week .l39-week-phase{border-radius:8px 8px 0 0;margin-bottom:5px}
+.l39-calendar-entry{border-radius:8px}
+.l39-body .l39-week-card,.l39-body .l39-week-day,.l39-body .l39-week-card-head{background:var(--concept-inner);border-color:var(--line)}
+.l39-body .l39-week-card{border-radius:18px}
+.l39-body .l39-week-day{border-radius:12px}
+.l39-body .l39-week-card-head{border-bottom:1px solid var(--line)}
+.l39-body .l39-week-edit{border-radius:100px}
+.l39-body .l39-timeline-week{border-radius:11px}
+.l39-body .l39-timeline-week.selected{background:var(--concept-inner);border-color:var(--accent)}
+.l39-timeline-bar{border-radius:6px 6px 3px 3px}
+.l39-timeline-week strong,.l39-week-card-head h3{font-weight:500}
+.l39-body .l39-dialog{background:var(--surface);border-radius:24px;border-color:var(--line)}
+.l39-body .l39-panel h3{font-weight:500}
+.l39-body .l39-legend{color:var(--muted)}
+[data-theme=light] .l39-body :is(.l39-week-meta,.l39-cal-day,.l39-cal-head,.l39-week-card,.l39-week-card-head,.l39-week-day){background:var(--concept-inner)}
+[data-theme=light] .l39-body .l39-upcoming-date{color:var(--text)}
+}
+@media (min-width:1024px) and (hover:hover) and (pointer:fine) {
+  :root[data-theme=dark]{--concept-glass:rgba(12,24,34,.55);}
+  .l39-topbar{padding:16px 0 12px}
+  .l39-page-heading{margin:19px 0 17px}
+  .l39-page-heading>div:first-child{min-width:0;flex:1}
+  .l39-body .l39-page-heading>button{flex:none;width:auto;padding:10px 18px;font-size:13px}
+  .l39-page-heading .l39-muted{max-width:none;margin:7px 0 0}
+  .l39-body .l39-panel,.l39-training-group{padding:18px 22px}
+  .l39-body .l39-meso-panel h2{font-size:27px}
+  .l39-meso-panel .l39-kicker{margin-bottom:5px}
+  .l39-meso-panel .l39-panel-top{margin-bottom:8px}
+  .l39-meso-content{grid-template-columns:125px minmax(0,1fr);margin:0 0 12px}
+  .l39-meso-weeks{margin-bottom:8px}
+  .l39-meso-status span{padding:8px 11px}
+  .l39-meso-week-load{margin-top:11px}
+  .l39-meso-explain{margin-top:7px}
+  .l39-dashboard-time .l39-sport-stats{gap:12px}
+  .l39-dashboard-time .l39-sport-stat-head{padding-bottom:13px}
+  .l39-dashboard-time .l39-sport-stat-total{padding-top:12px}
+  .l39-body #status-message{position:fixed;right:26px;bottom:22px;width:auto;max-width:230px;z-index:16;padding:8px 12px;font-size:11px;margin:0;background:var(--concept-nav);color:var(--text);border:1px solid var(--line);border-radius:100px;box-shadow:none}
+  .l39-body #status-message.success{color:var(--green)}
+  .l39-body #status-message.error{color:var(--red)}
+  #l39-dashboard-body>.l39-training-lists{padding:0}
+  .l39-body .l39-calendar-panel{padding:10px 12px 8px}
+}
+@media (min-width:1024px) and (hover:hover) and (pointer:fine) {
+  .l39-cal-row{min-height:110px;gap:4px;margin-bottom:5px}
+  .l39-cal-day{min-height:92px;padding:6px}
+  .l39-week-meta{gap:2px;padding:7px 8px;line-height:1.28}
+  .l39-week-meta strong{font-size:12px}
+  .l39-week-meta small{font-size:10px}
+  .l39-week-meta .l39-sport-stats.compact{gap:2px;margin-top:3px;padding-top:3px}
+  .l39-week-meta .l39-sport-stat-line,.l39-week-meta .l39-sport-stat-total{line-height:1.25}
+  .l39-week-meta .l39-sport-stat-total{padding-top:2px}
+  .l39-week-meta .l39-sport-icon{width:12px;height:12px}
+  .l39-body .l39-month-controls{width:auto;flex:0 0 auto;flex-wrap:nowrap}
+  .l39-body .l39-month-nav{width:270px;flex:0 0 270px}
+  .l39-body .l39-month-nav button{background:var(--concept-glass);border-radius:50%;border:1px solid var(--line);color:var(--text)}
+  .l39-body .l39-week-edit,.l39-body .l39-week-card-head button{width:auto}
+  .l39-week-card-head{flex-wrap:nowrap}
+  .l39-timeline-barwrap{height:80px}
+  .l39-body .l39-timeline{min-height:140px;padding-top:0}
+  .l39-body .l39-timeline-week{gap:2px}
+  .l39-body .l39-timeline-week .l39-timeline-bar{max-width:60px}
+  .l39-body .l39-panel .l39-actions button{width:auto;font-size:13px}
+}
+
+/* Glass mobile interface; preserves original mobile date grid and interactions. */
+@media(max-width:1023px), (pointer:coarse){
+:root[data-theme=dark]{--bg:#0b1521;--surface:#18232c;--surface2:rgba(24,36,47,.80);--surface3:rgba(204,223,236,.18);--line:rgba(223,238,249,.22);--text:#f5f8fc;--muted:#c0ccd8;--accent:#9bc6ff;--green:#77dda8;--radius:20px;--concept-glass:rgba(12,24,34,.59);--concept-inner:rgba(16,28,40,.54);--concept-nav:rgba(12,21,30,.9)}
+:root[data-theme=light]{--concept-glass:rgba(255,255,255,.82);--concept-inner:rgba(255,255,255,.54);--concept-nav:rgba(255,255,255,.92)}
+body.l39-body{background:linear-gradient(180deg,rgba(6,16,24,.34),rgba(4,13,22,.55) 58%,rgba(5,14,24,.72)),url('./assets/matterhorn.jpg') center/cover fixed!important;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;-webkit-font-smoothing:antialiased;font-weight:400}
+[data-theme=light] body.l39-body{background:linear-gradient(180deg,rgba(246,250,252,.72),rgba(233,242,248,.8)),url('./assets/matterhorn.jpg') center/cover fixed!important}
+.l39-body .l39-root{--l39-page-gutter:12px;--l39-page-bottom:95px}
+.l39-topbar{padding:10px 0;gap:8px;align-items:center}
+.l39-brand{gap:7px;letter-spacing:0;font-size:12px;color:var(--text);min-width:0}
+.l39-brand strong{font-weight:550;font-size:9px;letter-spacing:.025em}
+.l39-brand-mark{width:34px;height:34px;flex-shrink:0;border-radius:11px;color:var(--text);background:var(--concept-glass);border-color:var(--line)}
+.l39-top-actions{gap:5px}
+.l39-body .l39-iconbutton{background:var(--concept-glass);color:var(--text);width:32px;height:32px;font-size:16px;border:1px solid var(--line);border-radius:50%;padding:0}
+.l39-body .l39-logout{font-size:10px;padding:8px 10px;width:auto;background:var(--concept-glass);color:var(--text);border:1px solid var(--line);border-radius:100px}
+.l39-page-heading{margin:16px 0 11px;gap:8px;align-items:flex-start}
+.l39-page-heading h1{font-size:34px;line-height:1.04;font-weight:450;letter-spacing:-.05em}
+.l39-kicker{font-size:9px;font-weight:500;letter-spacing:.12em;color:var(--muted);margin:0 0 5px}
+.l39-page-heading .l39-muted{font-size:12px;line-height:1.45;margin:6px 0 0}
+#l39-dashboard .l39-page-heading{display:flex;flex-direction:row;align-items:center}
+.l39-body #l39-dashboard-refresh{font-size:0;width:38px;min-width:38px;height:38px;align-self:center;display:grid;place-items:center;padding:0}
+.l39-body #l39-dashboard-refresh::before{content:'↻';font-size:20px}
+.l39-status:empty{display:none}
+.l39-status{font-size:10px;margin:6px 0;min-height:0}
+.l39-body .l39-panel,.l39-training-group{background:var(--concept-glass);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:20px;padding:15px;box-shadow:0 10px 26px #0001;margin:0 0 10px}
+.l39-body .l39-panel-top h2,.l39-training-group h2{font-size:16px;font-weight:500;letter-spacing:-.02em}
+.l39-panel-top{gap:6px;margin-bottom:10px}
+.l39-body .l39-secondary{background:var(--concept-inner)!important;color:var(--text)!important;border-color:var(--line)!important;border-radius:100px;font-weight:500!important}
+.l39-body .l39-primary{border-radius:100px;font-weight:550!important}
+.l39-body .l39-text-button{font-weight:500!important;width:auto;font-size:12px}
+.l39-body .l39-tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:15;width:calc(100% - 24px);max-width:400px;display:flex;gap:3px;align-items:center;padding:5px;margin:0;border:1px solid var(--line);background:var(--concept-nav);backdrop-filter:blur(24px);border-radius:100px;box-shadow:0 12px 35px #0004}
+.l39-body .l39-tab{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;min-height:46px;padding:7px 3px;border-radius:100px;font-weight:500!important;color:var(--muted)!important}
+.l39-body .l39-tab span{font-size:10px}
+.l39-body .l39-tab.active{background:#f5f8fc!important;color:#172633!important;box-shadow:none;font-weight:600!important}
+[data-theme=light] .l39-body .l39-tab.active{background:#223648!important;color:#fff!important}
+.l39-tab svg{width:19px;height:19px;flex-shrink:0}
+.l39-meso-panel .l39-kicker{color:var(--muted);text-transform:none;letter-spacing:0;font-size:12px;margin-bottom:3px}
+.l39-body .l39-meso-panel h2{font-size:23px;font-weight:450}
+.l39-phase-tag{border-radius:100px;font-weight:500;color:var(--green);border-color:#77dda857;background:#77dda80e;padding:4px 8px}
+.l39-meso-content{grid-template-columns:104px minmax(0,1fr);gap:14px;margin:5px 0 11px}
+.l39-meso-ring>div{background:var(--surface);width:calc(100% - 11px)}
+.l39-meso-ring strong{font-size:29px;font-weight:450}
+.l39-meso-ring small{font-size:9px}
+.l39-meso-current strong{font-size:37px;font-weight:400;line-height:1.1;letter-spacing:-.04em}
+.l39-meso-values>small{font-size:11px;letter-spacing:0;text-transform:none;font-weight:450}
+.l39-meso-current span{font-size:10px;font-weight:450}
+.l39-meso-values p{font-size:11px;margin:2px 0 0}
+.l39-meso-weeks{margin-bottom:8px;gap:3px}
+.l39-meso-weeks li{min-width:22px;border-radius:7px;padding:4px 2px;font-size:10px;font-weight:450;background:var(--concept-inner)}
+.l39-meso-status{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:8px}
+.l39-meso-status span{border:1px solid var(--line);background:var(--concept-inner);border-radius:11px;padding:6px 8px;font-size:10px;font-weight:400}
+.l39-meso-status strong{font-size:17px;font-weight:500;color:var(--text)}
+.l39-meso-week-load{font-size:11px;margin-top:8px}
+.l39-meso-week-load strong{font-weight:500;font-size:11px}
+.l39-meso-explain{margin-top:5px;font-size:10px}
+.l39-caption{font-size:11px;line-height:1.4}
+.l39-dashboard-time .l39-sport-stats{gap:9px}
+.l39-dashboard-time .l39-sport-stat-head{border-bottom:1px solid var(--line);padding-bottom:8px}
+.l39-dashboard-time .l39-sport-stat-head strong{font-size:16px;font-weight:450}
+.l39-dashboard-time .l39-sport-stat-head small{font-size:10px}
+.l39-dashboard-time .l39-sport-stat-line span,.l39-dashboard-time .l39-sport-stat-line strong{font-size:12px;font-weight:450}
+.l39-dashboard-time .l39-sport-track{height:6px;margin:5px 0;background:var(--surface3)}
+.l39-dashboard-time .l39-sport-load{font-size:10px;margin-top:1px}
+.l39-dashboard-time .l39-sport-stat-total{padding-top:8px}
+.l39-dashboard-time .l39-sport-stat-total strong{font-size:19px;font-weight:450;letter-spacing:-.03em}
+#l39-dashboard-body>.l39-training-lists{padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none}
+.l39-training-group .l39-panel-top{margin:0 0 10px;padding:0;border:0}
+.l39-body .l39-upcoming-card{border:1px solid var(--line);background:var(--concept-inner);border-radius:13px;padding:8px 10px}
+.l39-body .l39-upcoming-card.l39-sport-card{min-height:58px}
+.l39-upcoming-date strong{font-size:20px;font-weight:500;color:var(--text)}
+.l39-upcoming-body strong{font-size:13px;font-weight:500}
+.l39-upcoming-body small{font-size:11px}
+.l39-upcoming-arrow{font-weight:400}
+.l39-body .l39-training-add{border-radius:100px;padding:8px;font-size:12px;color:var(--muted)}
+.l39-body .l39-calendar-panel{padding:11px}
+.l39-body .l39-month-controls{width:100%;flex-wrap:nowrap;gap:7px}
+.l39-body .l39-month-nav{flex:1 1 auto;width:auto;grid-template-columns:40px minmax(0,1fr) 40px;gap:3px}
+.l39-body .l39-month-nav button:is(#l39-month-prev,#l39-month-next){width:40px!important;min-width:40px!important;max-width:40px!important;height:40px;border-radius:50%;background:var(--concept-glass);border-color:var(--line)}
+.l39-body .l39-month-nav #l39-month-title{font-size:13px}
+.l39-body .l39-month-controls #l39-month-today{font-size:11px;padding:8px 10px}
+.l39-body .l39-mobile-day{border-radius:10px;border:1px solid rgba(223,238,249,.12);min-height:44px;background:var(--concept-inner);font-weight:450}
+.l39-body .l39-mobile-day.outside{opacity:.35}
+.l39-body .l39-mobile-day.selected{border-color:var(--accent)}
+.l39-mobile-date{font-size:12px}
+.l39-mobile-details .l39-mobile-week-heading h3{font-weight:500}
+.l39-mobile-week-stats strong{font-weight:450}
+.l39-body .l39-mobile-details .l39-calendar-entry{border-radius:12px;background:var(--concept-inner)}
+.l39-body .l39-week-card,.l39-body .l39-week-day,.l39-body .l39-week-card-head{background:var(--concept-inner);border-color:var(--line)}
+.l39-body .l39-week-card{border-radius:15px}
+.l39-body .l39-week-card-head{border-bottom:1px solid var(--line)}
+.l39-body .l39-week-edit{border-radius:100px}
+.l39-body .l39-timeline-week{border-radius:11px}
+.l39-body .l39-timeline-week.selected{background:var(--concept-inner);border-color:var(--accent)}
+.l39-timeline-bar{border-radius:6px 6px 3px 3px}
+.l39-timeline-week strong,.l39-week-card-head h3{font-weight:500}
+.l39-body .l39-dialog{background:var(--surface);border-radius:20px;border-color:var(--line)}
+.l39-body .l39-panel h3{font-weight:500}
+.l39-body #status-message{position:static;background:var(--concept-glass);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:8px;font-size:11px}
+}
+@media(max-width:1023px), (pointer:coarse){
+.l39-page-heading{margin:12px 0 10px}
+.l39-page-heading h1{font-size:31px}
+.l39-topbar{padding:8px 0}
+.l39-body .l39-panel,.l39-training-group{padding:13px 14px}
+.l39-meso-content{grid-template-columns:98px minmax(0,1fr);margin:2px 0 8px;gap:12px}
+.l39-meso-panel .l39-panel-top{margin-bottom:7px}
+.l39-meso-panel .l39-caption{margin-top:0}
+.l39-dashboard-time .l39-sport-stats{gap:7px}
+.l39-dashboard-time .l39-sport-stat-head{padding-bottom:6px}
+.l39-body .l39-calendar-panel{padding:9px}
+#l39-plan-page>.l39-panel>.l39-panel-top{flex-direction:column;align-items:stretch;gap:6px}
+#l39-plan-page>.l39-panel>.l39-panel-top>div{min-width:0}
+#l39-plan-page .l39-plan-top-actions{flex-direction:row;align-items:center;justify-content:space-between;gap:6px}
+#l39-plan-page .plan-controls{flex-wrap:nowrap;gap:6px}
+#l39-plan-page .plan-controls button{width:auto;white-space:nowrap;padding:7px 10px;font-size:11px}
+#l39-plan-page .l39-timeline-summary{font-size:10px;text-align:right}
+#l39-plan-page .l39-timeline-barwrap{height:80px}
+#l39-plan-page .l39-timeline-week{gap:2px}
+#l39-plan-page .l39-actions button{width:auto;font-size:11px;padding:8px 10px}
+#l39-plan-page .l39-week-card-head button{width:auto}
+#l39-plan-page .l39-week-card-head{flex-wrap:wrap}
+}
+
+/* Shared stable layout and accessibility.  The dock never replaces real links
+   or controls. Scroll space allows the last card to clear it. */
+:root { scroll-padding-bottom:100px; }
+.l39-body .l39-tab svg{display:block;width:20px;height:20px;flex-shrink:0}
+.l39-body .l39-training-lists[hidden]{display:none!important}
+.l39-body .l39-training-group{min-width:0}
+.l39-body .l39-login{background:var(--concept-glass,var(--surface));backdrop-filter:blur(16px);border-color:var(--line)}
+.l39-body .l39-login-logo{background:var(--concept-inner,var(--surface));color:var(--accent)}
+.l39-body a{color:var(--accent)}
+.l39-body .l39-tabs{bottom:max(15px,env(safe-area-inset-bottom,0px))}
+.l39-body button:focus-visible,.l39-body a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.l39-body .l39-page :is(button,input,select,summary,[tabindex]){scroll-margin-bottom:85px}
+.l39-body .l39-top-actions .l39-iconbutton{min-width:38px;min-height:38px}
+.l39-body .l39-upcoming-card.l39-sport-card{overflow-wrap:anywhere}
+.l39-body .l39-dashboard-time .l39-sport-stat-line strong{white-space:normal;text-align:right}
+.l39-body .l39-page-heading #l39-dashboard-refresh{white-space:nowrap}
+[data-theme=light] .l39-body :is(.l39-upcoming-card,.l39-calendar-entry,.l39-mobile-day,.l39-week-day){color:var(--text);background:var(--concept-inner,var(--surface2))}
+[data-theme=light] .l39-body .l39-phase-tag{color:#17643e;background:#d9f3e5;border-color:#70a68a}
+[data-theme=light] .l39-body .l39-meso-ring>div{background:var(--surface)}
+@media(max-width:1023px),(pointer:coarse){
+ body.l39-body{background:transparent!important;position:relative;isolation:isolate}
+ body.l39-body::before{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(6,16,24,.34),rgba(4,13,22,.55) 58%,rgba(5,14,24,.72)),url('./assets/matterhorn.jpg') center/cover no-repeat;pointer-events:none}
+ [data-theme=light] body.l39-body{background:transparent!important}
+ [data-theme=light] body.l39-body::before{background:linear-gradient(180deg,rgba(246,250,252,.72),rgba(233,242,248,.8)),url('./assets/matterhorn.jpg') center/cover no-repeat}
+ .l39-body #l39-dashboard-refresh{flex:none}
+ .l39-body .l39-tabs{max-width:400px;bottom:max(12px,env(safe-area-inset-bottom,0px))}
+ .l39-body .l39-top-actions .l39-iconbutton{min-width:38px;min-height:38px}
+ .l39-body .l39-root{--l39-page-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+ .l39-body .l39-page-heading>.l39-month-controls{align-self:stretch}
+ .l39-body .l39-week-card-head .l39-week-edit{min-height:34px}
+}
+@media (orientation:landscape) and (max-height:540px) and (max-width:1024px) and (pointer:coarse){
+ /* Existing edge-to-edge eight equal columns remain intact on iPhone landscape. */
+ .l39-body .l39-root:has(#dashboard-section:not([hidden]) #l39-calendar-page:not([hidden])){--l39-page-gutter:6px}
+ .l39-body #l39-calendar-page:not([hidden])>.l39-calendar-panel{padding:0;border-inline:0;border-radius:0}
+ .l39-body .l39-tabs{max-width:420px;bottom:max(5px,env(safe-area-inset-bottom,0px));padding:3px}
+ .l39-body .l39-tab{flex-direction:row;min-height:36px;padding:4px 8px;gap:6px}
+ .l39-body .l39-tab svg{width:16px;height:16px}
+}
+@media (prefers-reduced-motion:reduce){.l39-body button{transition:none!important}}
+/* Opaque fallback for browsers or settings that disable backdrop filtering. */
+@supports not ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
+ .l39-body .l39-panel,.l39-body .l39-training-group,.l39-body .l39-tabs{background:var(--surface)}
+ .l39-body .l39-training-lists{background:transparent}
+}
+/* Coarse landscape extends past the original phone breakpoint; keep both
+   header controls and their date label inside the safe-area content width. */
+@media(max-width:1023px),(pointer:coarse){
+ .l39-body .l39-page-heading{flex-direction:column;align-items:flex-start}
+ .l39-body .l39-page-heading>div{min-width:0;max-width:100%}
+ .l39-body #l39-dashboard .l39-page-heading{flex-direction:row;align-items:center}
+ .l39-body .l39-page-heading>.l39-month-controls{width:100%;min-width:0;max-width:100%}
+}
+/* Settings fields must remain inside a 320–430px phone screen; avoid
+   horizontal viewport expansion and Safari/Chromium touch hit-test drift. */
+@media(max-width:600px){
+ .l39-body #availability-list{grid-template-columns:1fr}
+ .l39-body #availability-list>div{min-width:0}
+ .l39-body #l39-settings-page .day-row{grid-template-columns:minmax(0,1fr) 90px}
+ .l39-body #l39-settings-page input[type=checkbox]{width:auto;margin:0 6px 0 0;vertical-align:middle}
+ .l39-body #l39-settings-page .l39-panel>label{font-size:13px;font-weight:500;line-height:1.5}
+ .l39-body #l39-settings-page .l39-panel h2{font-size:17px;font-weight:500}
+}

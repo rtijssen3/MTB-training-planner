@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.6.0 · Glass interface
+
+- Responsive desktop and phone interface with translucent cards, landscape background, larger key figures and fixed bottom navigation.
+- Existing dashboard sections, desktop calendar with weekly summaries, phone calendar dots, week planning and workout editor remain intact.
+- No changes to training logic, data connections, database or stored plan formats.
+- Background photo: Ilia Bronskiy, [Unsplash](https://unsplash.com/photos/matterhorn-reflected-in-tranquil-lake-at-sunrise-zermatt-7bYsjkMTqpw), [license](https://unsplash.com/license).
+
 All notable changes to the MTB Training Planner are documented in this file.
 
 ## [1.5.7] - 2026-12-03
