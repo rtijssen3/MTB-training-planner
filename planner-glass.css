@@ -393,3 +393,134 @@ body.l39-body{background:linear-gradient(180deg,rgba(6,16,24,.34),rgba(4,13,22,.
 @media(max-width:780px){.strength-layout{grid-template-columns:1fr;gap:12px}.strength-head{align-items:flex-start}.strength-map>svg{max-height:330px}.strength-kpis{gap:5px}.strength-kpis>div{padding:10px}.strength-toggle button{padding:6px 10px}}
 .strength-worksets{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 8px}
 .strength-worksets>span{border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:12px;color:var(--muted)}
+
+/* v1.8: separate analysis from planning. Reuse the glass visual language. */
+:root{--bike-ctl:#8cc9ff;--bike-atl:#c3a9ff;--bike-load:#e4bd70}
+:root[data-theme=light]{--bike-ctl:#1768a9;--bike-atl:#7043a2;--bike-load:#926009}
+.bike-ctl{color:var(--bike-ctl)}.bike-atl{color:var(--bike-atl)}.bike-load{color:var(--bike-load)}
+#l39-dashboard-body{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);align-items:stretch}
+#l39-dashboard-body[hidden]{display:none!important}
+.bike-kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.l39-body .bike-kpi{padding:16px 19px;margin:0;display:flex;flex-direction:column;gap:5px}
+.bike-kpi strong{font-size:clamp(23px,3vw,39px);font-weight:500;line-height:1.04;letter-spacing:-.05em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.bike-kpi small{color:var(--muted);font-size:11px;line-height:1.3}
+.bike-kpi small:last-child{font-size:10px}
+.bike-history-panel{min-width:0}.bike-history-panel .l39-panel-top{flex-wrap:wrap;margin-bottom:8px;align-items:center}
+.bike-history-ranges{display:flex;gap:2px;align-items:center;padding:3px;border:1px solid var(--line);border-radius:11px;background:var(--concept-inner)}
+.l39-body .bike-history-ranges button{width:auto;min-width:0;min-height:32px;padding:5px 10px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:12px;box-shadow:none}
+.l39-body .bike-history-ranges button[aria-pressed=true]{background:var(--surface3);color:var(--text);font-weight:650}
+.bike-chart-legend{display:flex;gap:16px;font-size:12px;margin:10px 0 5px}
+.bike-chart-plot{width:100%;min-width:0}.bike-history-svg{display:block;width:100%;height:auto;overflow:visible}
+.bike-history-svg .chart-axis{fill:var(--muted);font-size:10px;font-family:inherit}.bike-history-svg .load-axis{fill:var(--bike-load)}
+.bike-history-svg .chart-grid{stroke:var(--line);stroke-width:1}
+.bike-history-bar{fill:var(--bike-load);opacity:.69;cursor:pointer}
+.bike-history-bar:hover,.bike-history-bar:focus{opacity:1;stroke:var(--text);stroke-width:1;outline:none}
+.bike-history-line{stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.bike-history-line.ctl{stroke:var(--bike-ctl)}.bike-history-line.atl{stroke:var(--bike-atl)}
+.bike-history-point.ctl{fill:var(--bike-ctl)}.bike-history-point.atl{fill:var(--bike-atl)}
+.bike-history-point{pointer-events:none}.chart-selected{stroke:var(--muted);stroke-dasharray:3 3;pointer-events:none}
+.bike-chart-detail:empty{display:none}.bike-chart-detail{display:flex;flex-wrap:wrap;gap:7px;align-items:center;border:1px solid var(--line);background:var(--concept-inner);border-radius:12px;padding:10px}
+.bike-chart-inspect{display:flex;flex-direction:column;gap:3px;margin-right:8px}
+.l39-body .bike-chart-activity{width:auto;font-size:11px;padding:6px 10px}.bike-chart-close{margin-left:auto}
+.bike-chart-notes{margin:4px 0 0}
+#l39-dashboard-body .l39-meso-panel{justify-content:flex-start}
+#l39-dashboard-body .l39-meso-content{grid-template-columns:clamp(84px,9vw,116px) minmax(0,1fr);gap:16px}
+#l39-dashboard-body .l39-meso-current strong{font-size:clamp(28px,3vw,46px);color:var(--bike-ctl)}
+#l39-dashboard-body .l39-meso-ring strong{font-size:27px}
+#l39-dashboard-body .l39-meso-panel h2{font-size:21px}
+#l39-dashboard-body .l39-meso-week-load{margin-top:auto;padding-top:12px}
+.bike-recent-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.bike-recent-kpi{display:grid;gap:4px;align-content:start}
+.bike-recent-kpi strong{font-size:clamp(20px,2.4vw,29px);font-weight:500;letter-spacing:-.04em;line-height:1.15;overflow-wrap:anywhere}
+.bike-recent-kpi small{font-size:11px;color:var(--muted)}
+.bike-skill-row{display:grid;grid-template-columns:minmax(95px,.8fr) 1fr;gap:10px;align-items:center;margin:10px 0}
+.bike-skill-row>strong{font-size:12px;font-weight:500}
+.bike-skill-bars{display:grid;gap:3px}
+.bike-skill-line{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 25px;gap:5px}
+.bike-skill-line small{font-size:10px;color:var(--muted);text-align:right}
+.bike-skill-track{height:5px;background:var(--line);border-radius:9px;overflow:hidden}
+.bike-skill-track i{height:100%;display:block;border-radius:9px}
+.bike-skill-track.current i{background:var(--bike-ctl)}.bike-skill-track.goal i{background:var(--green)}
+/* Calendar: expanded selected week + compact remainder of month. */
+#l39-calendar-week-summary{padding:10px 10px 14px;min-width:0}
+#l39-calendar-week-summary .l39-mobile-week-heading{display:flex;justify-content:space-between;align-items:center}
+#l39-calendar-week-summary .l39-mobile-week-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+#l39-calendar-week-summary .l39-mobile-week-stats strong{color:var(--text);font-size:clamp(18px,2.2vw,27px);font-weight:500}
+#l39-calendar-week-summary .l39-mobile-week-stats small{font-size:11px;color:var(--muted)}
+#l39-calendar-week-summary>p{margin:3px 0}
+.l39-calendar-compact-dots{display:flex;gap:3px;align-items:center}
+.l39-calendar-select{width:100%;text-align:left;background:transparent!important;border:0!important;padding:2px!important;display:flex;gap:4px;align-items:center;box-shadow:none!important;color:var(--text)!important;min-height:28px}
+.l39-calendar-select.selected{color:var(--accent)!important}
+.l39-calendar-week-select{background:transparent!important;color:var(--text)!important;border:0!important;box-shadow:none!important;padding:1px!important;font-weight:650;text-align:left;width:auto!important;min-height:22px}
+.l39-cal-week:not(.selected-week) .l39-cal-day{min-height:0;padding:4px 6px}
+.l39-cal-week:not(.selected-week) .l39-cal-day .l39-calendar-entry,.l39-cal-week:not(.selected-week) .l39-cal-day .l39-training-add,.l39-cal-week:not(.selected-week) .l39-week-meta .l39-sport-stats,.l39-cal-week:not(.selected-week) .l39-week-meta>em,.l39-cal-week:not(.selected-week) .l39-week-phase{display:none!important}
+.l39-cal-week:not(.selected-week) .l39-week-meta{padding:5px 7px;gap:1px}
+.l39-cal-week:not(.selected-week) .l39-week-meta>small:nth-of-type(n+2){display:none}
+.l39-cal-week.selected-week .l39-calendar-compact-dots{display:none}
+.l39-cal-week.selected-week .l39-cal-day-header.selected{outline:1px solid var(--accent);border-radius:5px}
+.l39-mobile-day.in-selected-week{background:var(--surface3)!important}
+.l39-mobile-day.in-selected-week.outside{opacity:.85}
+#l39-calendar-week-list{display:flex;flex-direction:column;gap:10px}
+.l39-calendar-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.l39-calendar-list-head h2{font-size:18px;font-weight:550;margin:0}.l39-calendar-list-head p{margin:4px 0}
+.l39-calendar-list-head .l39-training-add{width:auto;white-space:nowrap;flex-shrink:0}
+.l39-calendar-sport-summary{padding:8px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.l39-calendar-sport-summary summary{cursor:pointer}
+.l39-calendar-week-entries{display:grid;gap:2px}
+.l39-calendar-day-group{display:grid;grid-template-columns:115px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.l39-calendar-day-group:last-child{border-bottom:0}.l39-calendar-day-group.selected .l39-calendar-list-date strong{color:var(--accent)}
+.l39-calendar-list-date{display:flex;flex-direction:column;gap:4px;align-self:start;padding:9px 0}
+.l39-calendar-list-date strong{font-size:12px;font-weight:600}.l39-calendar-list-date small{font-size:10px;color:var(--muted)}
+.l39-calendar-list-items{display:grid;gap:6px;min-width:0}
+.l39-calendar-list-items .l39-caption{margin:8px 0}
+.l39-body .l39-calendar-list-items .l39-calendar-entry{min-height:48px;padding:8px 12px;width:100%;border-radius:10px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:6px;text-align:left}
+.l39-calendar-list-items .l39-calendar-entry.planned{border-style:dashed}
+.l39-calendar-list-items .l39-entry-meta{text-align:right;font-size:11px}
+.l39-calendar-list-items .l39-sport-title b{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:1023px),(pointer:coarse){
+ #l39-dashboard-body{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:10px}
+ .bike-kpis{gap:8px}.l39-body .bike-kpi{padding:12px}
+ .bike-recent-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+}
+@media(max-width:720px){
+ #l39-dashboard-body{grid-template-columns:minmax(0,1fr)}
+ .bike-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bike-history-panel .l39-panel-top{gap:7px}
+ .l39-body .bike-history-ranges button{padding:5px 7px;min-height:32px;font-size:11px}
+ #l39-dashboard-body .l39-meso-content{grid-template-columns:100px minmax(0,1fr)}
+ .bike-chart-legend{gap:11px;font-size:11px}
+ #l39-calendar-week-summary{padding:4px 2px 8px}
+ .l39-calendar-list-head h2{font-size:15px}
+ .l39-calendar-list-head .l39-training-add{font-size:11px;white-space:normal;max-width:90px}
+ .l39-calendar-day-group{grid-template-columns:58px minmax(0,1fr);gap:8px;padding:7px 0}
+ .l39-calendar-list-date{padding:5px 0}.l39-calendar-list-date strong{font-size:10px}
+ .l39-body .l39-calendar-list-items .l39-calendar-entry{display:flex;flex-direction:column;align-items:flex-start;padding:7px 9px;gap:3px}
+ .l39-calendar-list-items .l39-entry-meta{text-align:left}
+}
+.l39-cal-week:not(.selected-week) .l39-cal-row{min-height:0}
+.strength-layout{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+.strength-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sport-bike{--sport:var(--bike-ctl)}.sport-strength{--sport:var(--bike-atl)}
+[data-theme=light] .sport-bike{--sport:var(--bike-ctl)}[data-theme=light] .sport-strength{--sport:var(--bike-atl)}
+.l39-body .l39-calendar-entry.planned{border-block-style:dashed;border-right-style:dashed}
+@media(max-width:780px){.strength-layout{grid-template-columns:minmax(0,1fr)}}
+@media (orientation:landscape) and (max-height:540px) and (max-width:1024px) and (pointer:coarse){
+ .l39-cal-week:not(.selected-week) .l39-cal-row :is(.l39-week-meta,.l39-cal-day){padding-inline:var(--l39-calendar-cell-gutter)}
+ #l39-calendar-week-summary{padding-inline:max(7px,var(--l39-safe-left)) max(7px,var(--l39-safe-right))}
+}
+#l39-calendar-week-summary .l39-mobile-week-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+#l39-calendar-week-summary .calendar-strength-stat strong{color:var(--bike-atl)}
+@media(max-width:600px){#l39-calendar-week-summary .l39-mobile-week-stats{gap:4px}#l39-calendar-week-summary .l39-mobile-week-stats strong{font-size:clamp(15px,4.7vw,21px)}#l39-calendar-week-summary .l39-mobile-week-stats small{font-size:10px}}
+@media(max-width:600px){#l39-calendar-week-summary .l39-mobile-week-stats{padding-bottom:4px}#l39-calendar-week-summary .l39-mobile-week-stats>div{gap:1px}}
+/* The darker glass surface keeps dense chart labels readable over the scene. */
+:root:not([data-theme=light]){--concept-glass:rgba(10,22,32,.76)}
+:root:not([data-theme=light]) body.l39-body{background-image:linear-gradient(180deg,rgba(6,16,24,.63),rgba(4,13,22,.68) 58%,rgba(5,14,24,.78)),url('./assets/matterhorn.jpg')!important}
+@media(max-width:1023px),(pointer:coarse){
+ :root:not([data-theme=light]) body.l39-body{background-image:none!important}
+ :root:not([data-theme=light]) body.l39-body::before{background-image:linear-gradient(180deg,rgba(6,16,24,.63),rgba(4,13,22,.68) 58%,rgba(5,14,24,.78)),url('./assets/matterhorn.jpg')}
+}
+#l39-calendar-week-summary .l39-mobile-week-stats>div{display:flex;flex-direction:column;gap:3px;align-items:flex-start;min-width:0}
+@media(max-width:600px){#l39-calendar-week-summary .l39-mobile-week-stats>div{gap:1px;align-items:center}}
+.l39-body .l39-calendar-list-items .l39-calendar-entry.planned{border-left-style:solid}
+#l39-dashboard-body .l39-meso-weeks li{display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;min-width:32px;padding:5px 6px}
+#l39-dashboard-body .l39-meso-weeks li small{font-size:9px;color:inherit;font-weight:450}

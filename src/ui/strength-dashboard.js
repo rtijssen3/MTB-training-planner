@@ -26,7 +26,9 @@ export async function renderStrengthDashboard(host,data,{isCurrent=()=>true}={})
  let mode='recovery',selected=null;
  const metrics=append(root,'section','l39-panel strength-summary-card');append(metrics,'p','l39-kicker','LAATSTE 7 DAGEN');append(metrics,'h2','','Krachttraining');
  const kpis=append(metrics,'div','strength-kpis');
- for(const [n,label] of [[data.sessions.length,'Sessies'],[data.sessions.some(s=>s.sets!=null)?fmt(data.workingSets):'—','Werksets'],[fmt(data.volumeKg),'kg × reps*']]){
+ const duration=data.sessions.reduce((n,s)=>n+(s.durationMinutes??0),0),missingTime=data.sessions.some(s=>s.durationMinutes==null);
+ const time=missingTime&&!duration?'—':Math.floor(duration/60)+'u '+String(duration%60).padStart(2,'0')+'m'+(missingTime?' + ?':'');
+ for(const [n,label] of [[data.sessions.length,'Sessies'],[data.sessions.some(s=>s.sets!=null)?fmt(data.workingSets):'—','Werksets'],[fmt(data.volumeKg),'kg × reps*'],[time,'Totale tijd']]){
   const item=append(kpis,'div');append(item,'strong','',n);append(item,'small','',label);
  }
  append(metrics,'p','l39-caption','* Geregistreerd extern gewicht × herhalingen; geen vergelijking tussen verschillende oefeningen.');

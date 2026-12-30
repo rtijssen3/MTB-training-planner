@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.8.0 – Fiets, kracht & weekkalender
+
+- Vier hoofdtabs: Fiets, Kracht, Kalender en Plan overview. Instellingen blijven via het tandwiel.
+- Fietsdashboard met historische Intervals.icu CTL/ATL en één TSS-staaf per uitgevoerde fietsrit; 30/90/183/365 dagen; aparte schaal en doorklik naar trainingsdetails.
+- Mesocycle, feitelijke fietsbelasting, laatste zeven dagen en opgeslagen vaardigheidsprofiel; geen toekomstige trainingslijst in het dashboard.
+- Kalender toont de hele geselecteerde week (gepland en uitgevoerd, inclusief kracht/joggen), nog geplande TSS en weekdoel; huidige week bij openen. Bestaande matching, evaluaties en bewerken behouden.
+- Geen wijziging in trainingsengine, gegevensopslag of Edge Function.
+
 ## v1.7.0 – Krachttraining & spierherstel
 
 - Nieuw zelfstandig tabblad Kracht: interactieve spierkaart voor- en achterzijde, werksets per spiergroep, sessieoverzicht en expliciet indicatief herstelmodel.

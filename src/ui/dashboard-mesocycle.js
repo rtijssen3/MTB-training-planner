@@ -1,3 +1,4 @@
+import {weekNumber} from '../../planner-model.js';
 import {compareMesocycleCtl,latestFitnessByDate,mesocycleStatus} from '../core/mesocycle-ctl.js';
 
 const value=n=>Number.isFinite(n)?new Intl.NumberFormat('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1}).format(n):'—';
@@ -17,12 +18,12 @@ export function renderDashboardMesocycle(root,{plan,today,records=[],prettyDate=
  const list=el('l39-meso-weeks');list.replaceChildren();list.hidden=!status.weeks.length;
  const doc=root.ownerDocument;
  status.weeks.forEach((w,i)=>{
-  const li=doc.createElement('li');li.textContent=String(i+1);li.title='Week '+(i+1)+' · '+(phase[w.phase]||w.phase||'');
+  const li=doc.createElement('li');li.textContent=String(i+1);const cal=doc.createElement('small');cal.textContent='W'+weekNumber(w.start);li.append(cal);li.title='Trainingsweek '+(i+1)+' · '+cal.textContent+' · '+(phase[w.phase]||w.phase||'');
   if(i===status.index)li.setAttribute('aria-current','step');
   else if(status.state==='ended'||active&&i<status.index)li.className='is-past';
   list.append(li);
  });
- put('l39-ctl',value(latest?.ctl));put('l39-atl',value(latest?.atl));
+ put('l39-ctl',value(latest?.ctl));if(el('l39-meso-ctl'))put('l39-meso-ctl',value(latest?.ctl));if(el('l39-bike-ctl-date'))put('l39-bike-ctl-date',latest?'Intervals.icu · '+prettyDate(latest.date):'Intervals.icu');put('l39-atl',value(latest?.atl));
  put('l39-tsb',Number.isFinite(latest?.atl)?signed(latest.ctl-latest.atl):'—');
  put('l39-fitness-date',latest?'Intervals.icu: '+prettyDate(latest.date):'');
  const change=el('l39-meso-gain');change.hidden=!comp;

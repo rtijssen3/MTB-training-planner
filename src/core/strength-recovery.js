@@ -26,8 +26,9 @@ export function summarizeStrength(activities,{now=new Date(),startDate}={}){
   if(!old||(!old.a.strength?.exercises?.length&&ex?.length))unique.set(key,{a,start,at});
  }
  for(const {a,start,at} of unique.values()){
+  const durationMinutes=Number.isFinite(a.moving_time)&&a.moving_time>=0?Math.round(a.moving_time/60):Number.isFinite(a.elapsed_time)&&a.elapsed_time>=0?Math.round(a.elapsed_time/60):null;
   const inWindow=start>=windowStart, ex=a.strength?.exercises, age=Math.max(0,(current-at)/3600000);
-  if(!Array.isArray(ex)||!ex.length){missing.push(a.id);if(age<96)recentUnknown=true;if(inWindow)sessionList.push({id:a.id,name:a.name,date:a.start_date_local,sets:null,kg:null,exercises:[]});continue;}
+  if(!Array.isArray(ex)||!ex.length){missing.push(a.id);if(age<96)recentUnknown=true;if(inWindow)sessionList.push({id:a.id,name:a.name,date:a.start_date_local,durationMinutes,sets:null,kg:null,exercises:[]});continue;}
   let sets=0,totalKg=0,hasKg=false;const details=[],loads=new Map();
   for(const e of ex){
    const work=(Array.isArray(e.sets)?e.sets:[]).filter(validSet);if(!work.length){if(!Array.isArray(e.sets)||!e.sets.length){if(age<96)recentUnknown=true;unknownExercises.push(e.name||'Onbekende oefening');}continue;}
@@ -54,7 +55,7 @@ export function summarizeStrength(activities,{now=new Date(),startDate}={}){
    const window=Math.min(96,24+6*stim+(key==='quads'||key==='glutes'||key==='hamstrings'?12:0));
    m.fatigue+=Math.min(100,stim*14)*Math.max(0,1-age/window);
   }
-  if(inWindow)sessionList.push({id:a.id,name:a.name,date:a.start_date_local,sets,kg:hasKg?round(totalKg):null,exercises:details});
+  if(inWindow)sessionList.push({id:a.id,name:a.name,date:a.start_date_local,durationMinutes,sets,kg:hasKg?round(totalKg):null,exercises:details});
  }
  const incomplete=missing.length>0||unknownExercises.length>0;
  const muscles=Object.values(muscle).map(m=>({key:m.key,label:MUSCLES[m.key],sets:round(m.sets),lastAt:m.lastAt,
