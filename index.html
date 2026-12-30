@@ -48,35 +48,40 @@
         <button id="l39-dashboard-refresh" type="button" class="l39-secondary">↻ Vernieuwen</button></div>
       <p id="l39-dashboard-status" role="status" class="l39-status"></p>
       <div id="l39-dashboard-body" hidden>
-        <section class="bike-kpis" aria-label="Actuele fiets- en fitnessgegevens">
-          <div class="l39-panel bike-kpi"><small>FTP · fiets</small><strong id="l39-bike-ftp">—</strong><small id="l39-bike-ftp-date">FTP van laatste rit</small></div>
-          <div class="l39-panel bike-kpi"><small>Fitness · CTL</small><strong id="l39-ctl" class="bike-ctl">—</strong><small id="l39-bike-ctl-date">Intervals.icu</small></div>
-          <div class="l39-panel bike-kpi"><small>Fatigue · ATL</small><strong id="l39-atl" class="bike-atl">—</strong><small>Totale trainingsbelasting</small></div>
-          <div class="l39-panel bike-kpi"><small>Form · TSB</small><strong id="l39-tsb" class="bike-load">—</strong><small>CTL − ATL (modelwaarde)</small></div>
-        </section>
-        <section class="l39-panel bike-history-panel"><div class="l39-panel-top"><h2>Training load</h2><div class="bike-history-ranges" aria-label="Historische periode"><button type="button" data-history-days="30">30d</button><button type="button" data-history-days="90" aria-pressed="true">90d</button><button type="button" data-history-days="183">6m</button><button type="button" data-history-days="365">1j</button></div></div><p class="l39-caption">Elke staaf = één uitgevoerde fietstraining. CTL/ATL volgens Intervals.icu (alle sporten, volgens jouw instellingen).</p><div class="bike-chart-legend"><span class="bike-load">▮ TSS fiets</span><span class="bike-ctl">━ CTL</span><span class="bike-atl">━ ATL</span></div><p id="l39-bike-history-status" role="status" class="l39-status"></p><div id="l39-bike-history"></div></section>
         <section class="l39-panel l39-meso-panel" aria-labelledby="l39-meso-week">
           <div class="l39-panel-top"><div><p class="l39-kicker">Jouw mesocycle</p><h2 id="l39-meso-week">—</h2></div><span id="l39-current-phase" class="l39-phase-tag" hidden></span></div>
-          <div class="l39-meso-content">
-            <div class="l39-meso-ring" id="l39-meso-ring"><div><strong id="l39-meso-percent">—</strong><small id="l39-meso-ring-caption">CTL-opbouw</small></div></div>
-            <div class="l39-meso-values" aria-live="polite">
-              <small>Actuele CTL</small>
-              <div class="l39-meso-current"><strong id="l39-meso-ctl">—</strong><span id="l39-meso-gain" hidden></span></div>
-              <p id="l39-meso-expected"></p><p id="l39-meso-delta" class="l39-caption"></p>
+          <div class="bike-status-main">
+            <div class="l39-meso-content">
+              <div class="l39-meso-ring" id="l39-meso-ring"><div><strong id="l39-meso-percent">—</strong><small id="l39-meso-ring-caption">CTL-opbouw</small></div></div>
+              <div class="l39-meso-values" aria-live="polite">
+                <small>Voortgang trainingsblok</small>
+                <ol class="l39-meso-weeks" id="l39-meso-weeks" aria-label="Weken van de mesocycle" hidden></ol>
+                <p id="l39-meso-delta" class="l39-caption"></p>
+              </div>
+            </div>
+            <div class="bike-kpis" aria-label="Actuele fiets- en fitnessgegevens">
+              <div class="bike-kpi"><small>FTP · fiets</small><strong id="l39-bike-ftp">—</strong><small id="l39-bike-ftp-date">FTP van laatste rit</small></div>
+              <div class="bike-kpi"><small>Fitness · CTL</small><strong id="l39-ctl" class="bike-ctl">—</strong><small id="l39-meso-expected"></small><small id="l39-meso-gain" hidden></small></div>
+              <div class="bike-kpi"><small>Fatigue · ATL</small><strong id="l39-atl" class="bike-atl">—</strong><small>Alle sporten</small></div>
+              <div class="bike-kpi"><small>Form · TSB</small><strong id="l39-tsb" class="bike-load">—</strong><small>CTL − ATL (modelwaarde)</small></div>
             </div>
           </div>
-          <ol class="l39-meso-weeks" id="l39-meso-weeks" aria-label="Weken van de mesocycle" hidden></ol>
-
-          <div class="l39-meso-week-load">
-            <div><span>Fietsbelasting deze week</span><span id="l39-current-week-label" class="l39-caption"></span></div>
-            <strong><span id="l39-week-done">—</span> / <span id="l39-week-target">—</span> TSS doel</strong>
+          <div class="bike-week-strip">
+            <div class="l39-meso-week-load">
+              <div><span>Fietsbelasting deze week</span><span id="l39-current-week-label" class="l39-caption"></span></div>
+              <strong><span id="l39-week-done" class="bike-load">—</span> <small>/ <span id="l39-week-target">—</span> TSS doel</small></strong>
+              <div class="bike-week-progress" id="l39-week-progress" role="progressbar" aria-label="Uitgevoerde fiets-TSS als percentage van het weekdoel" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+            </div>
+            <div class="bike-week-stat"><strong id="l39-week-bike-time">—</strong><small>Fietstijd</small></div>
+            <div class="bike-week-stat"><strong id="l39-week-bike-count">—</strong><small>Fietssessies</small></div>
+            <div class="bike-week-stat"><strong id="l39-bike-quality-count">—</strong><small>Intensieve sessies</small></div>
           </div>
           <p id="l39-week-load-note" class="l39-caption"></p>
           <details class="l39-meso-explain"><summary>Over CTL en herstelbalans</summary>
             <p class="l39-caption">Verwachte CTL: gestart met de waarde van de dag vóór de mesocycle, met het TSS-doel van elke week gelijkmatig verdeeld over zeven dagen. De ring vergelijkt beide waarden op dezelfde datum. CTL en ATL zijn berekende trainingsbelasting; TSB = CTL − ATL en meet niet hoe uitgerust je bent. <span id="l39-fitness-date"></span></p>
           </details>
         </section>
-        <section class="l39-panel bike-recent-panel"><div class="l39-panel-top"><h2>Laatste 7 dagen</h2><span class="l39-caption" id="l39-bike-7d-dates"></span></div><div class="bike-recent-kpis" id="l39-bike-recent"></div></section>
+        <section class="l39-panel bike-history-panel"><div class="l39-panel-top"><h2>Training load</h2><div class="bike-history-ranges" aria-label="Historische periode"><button type="button" data-history-days="30">30d</button><button type="button" data-history-days="90" aria-pressed="true">90d</button><button type="button" data-history-days="183">6m</button><button type="button" data-history-days="365">1j</button></div></div><p class="l39-caption">Elke staaf = één uitgevoerde fietstraining. CTL/ATL volgens Intervals.icu (alle sporten, volgens jouw instellingen).</p><div class="bike-chart-legend"><span class="bike-load">▮ TSS fiets</span><span class="bike-ctl">━ CTL</span><span class="bike-atl">━ ATL</span></div><p id="l39-bike-history-status" role="status" class="l39-status"></p><div id="l39-bike-history"></div></section>
         <section class="l39-panel bike-skill-panel"><div class="l39-panel-top"><h2>Skills &amp; limiter</h2><button class="l39-text-button" data-action="go-plan" type="button">Plan →</button></div><div id="l39-bike-skills"></div></section>
       </div>
     </section>
@@ -106,7 +111,7 @@
     </section>
 
     <section class="l39-page" id="l39-settings-page" hidden>
-      <div class="l39-page-heading"><div><p class="l39-kicker">ACCOUNT & PROFIEL</p><h1>Instellingen</h1><p class="l39-muted">Je standaardbeschikbaarheid en gegevenskoppelingen.</p><p class="l39-caption">v1.8.0 · Fiets, kracht & weekkalender</p><p class="l39-caption">Achtergrondfoto: <a href="https://unsplash.com/photos/matterhorn-reflected-in-tranquil-lake-at-sunrise-zermatt-7bYsjkMTqpw" target="_blank" rel="noopener noreferrer">Ilia Bronskiy op Unsplash</a>.</p></div></div>
+      <div class="l39-page-heading"><div><p class="l39-kicker">ACCOUNT & PROFIEL</p><h1>Instellingen</h1><p class="l39-muted">Je standaardbeschikbaarheid en gegevenskoppelingen.</p><p class="l39-caption">v1.8.1 · Fiets, kracht & weekkalender</p><p class="l39-caption">Achtergrondfoto: <a href="https://unsplash.com/photos/matterhorn-reflected-in-tranquil-lake-at-sunrise-zermatt-7bYsjkMTqpw" target="_blank" rel="noopener noreferrer">Ilia Bronskiy op Unsplash</a>.</p></div></div>
       <section class="l39-panel"><h2>Standaardweek</h2><p class="l39-caption">Deze instellingen worden nog steeds via de bestaande Supabase-opslag bewaard.</p><h3 id="total-hours"></h3><div id="availability-list"></div><button id="save-button" type="button" disabled>Standaardweek opslaan</button></section>
       <section class="l39-panel"><h2>Cloudopslag trainingsplan</h2><p class="l39-caption">Synchroniseer bewaarde trainingsplannen en workouts tussen apparaten. Beschikbaarheid blijft in de bestaande Supabase-tabellen.</p><label><input type="checkbox" id="l39-cloud-enabled"> Automatisch synchroniseren na bewaren</label><div class="l39-actions" style="margin-top:12px"><button id="l39-cloud-sync" class="l39-primary" type="button">Synchroniseer nu</button><button id="l39-cloud-backup" class="l39-secondary" type="button">Download lokale back-up</button></div><details><summary>Bij een synchronisatieconflict</summary><p class="l39-caption">Kies pas na controle welke versie je wilt behouden.</p><div class="l39-actions"><button id="l39-cloud-local" class="l39-secondary" type="button">Behoud lokale versie</button><button id="l39-cloud-remote" class="l39-secondary" type="button">Behoud cloudversie</button></div></details><p id="l39-cloud-status" role="status" class="l39-status"></p></section><section class="l39-panel"><h2>Intervals.icu</h2><p class="l39-caption">Je persoonlijke API-key staat alleen op de server bij Supabase.</p><button id="l39-test-connection" class="l39-secondary" type="button">Test verbinding</button><p id="l39-connection-status" role="status"></p></section>
     </section>

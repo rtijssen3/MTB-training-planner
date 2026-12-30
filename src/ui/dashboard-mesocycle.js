@@ -23,7 +23,7 @@ export function renderDashboardMesocycle(root,{plan,today,records=[],prettyDate=
   else if(status.state==='ended'||active&&i<status.index)li.className='is-past';
   list.append(li);
  });
- put('l39-ctl',value(latest?.ctl));if(el('l39-meso-ctl'))put('l39-meso-ctl',value(latest?.ctl));if(el('l39-bike-ctl-date'))put('l39-bike-ctl-date',latest?'Intervals.icu · '+prettyDate(latest.date):'Intervals.icu');put('l39-atl',value(latest?.atl));
+ put('l39-ctl',value(latest?.ctl));put('l39-atl',value(latest?.atl));
  put('l39-tsb',Number.isFinite(latest?.atl)?signed(latest.ctl-latest.atl):'—');
  put('l39-fitness-date',latest?'Intervals.icu: '+prettyDate(latest.date):'');
  const change=el('l39-meso-gain');change.hidden=!comp;

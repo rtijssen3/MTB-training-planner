@@ -51,3 +51,26 @@ test('calendar contains all seven days of W53 across New Year, deduplicates stre
  await select.click();await expect(list.locator('h2')).toContainText('Week 52');await expect(list.locator('.l39-calendar-day-group')).toHaveCount(7);await expect(list.locator('[data-activity-id=Gym]')).toHaveCount(0);
  await page.locator('#l39-month-today').click();await expect(list.locator('h2')).toContainText('Week 53');await expect(list.locator('[data-activity-id=Gym]')).toBeVisible();
 });
+test('mesocycle is the single status card and week metrics use Monday through today, not seven rolling days',async({page})=>{
+ await page.evaluate(()=>{
+  const ride=(id,date,load,type='Ride',seconds=3600)=>({id,start_date_local:date+'T10:00:00',name:id,type,moving_time:seconds,icu_training_load:load});
+  const current=ride('168-load','2026-12-29',168,'MountainBikeRide',9300);
+  window.__testActivities=[ride('previous-week','2026-12-27',46),current,current,ride('gym','2026-12-28',25,'WeightTraining'),ride('run','2026-12-30',30,'Run'),ride('future','2027-01-02',99)];
+  window.__testDetails={'168-load':{...current,icu_ftp:290}};
+ });
+ await page.locator('#l39-dashboard-refresh').click();
+ const body=page.locator('#l39-dashboard-body'),meso=body.locator('.l39-meso-panel');
+ await expect(body.locator(':scope > section').first()).toHaveClass(/l39-meso-panel/);
+ for(const id of ['l39-bike-ftp','l39-ctl','l39-atl','l39-tsb','l39-week-done'])await expect(meso.locator('#'+id)).toBeVisible();
+ await expect(body.locator('#l39-meso-ctl')).toHaveCount(0);
+ await expect(body).not.toContainText('Laatste 7 dagen');
+ await expect(meso.locator('#l39-week-done')).toHaveText('168');
+ await expect(meso.locator('#l39-week-bike-count')).toHaveText('1');
+ await expect(meso.locator('#l39-week-bike-time')).toHaveText('2u 35m');
+ await expect(meso.locator('#l39-current-week-label')).toContainText('W53');
+ await expect(meso.locator('#l39-bike-ftp')).toHaveText('290 W');
+ await expect(body.locator('.bike-history-bar[data-activity-id="previous-week"]')).toHaveCount(1);
+ expect(await meso.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.locator('[data-tab=calendar]').click();
+ await expect(page.locator('#l39-calendar-done')).toHaveText('168');
+});

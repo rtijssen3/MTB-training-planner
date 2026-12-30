@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.8.1 – Eén fietsstatusoverzicht
+
+- Mesocycle bovenaan met FTP, CTL, ATL, TSB en voortgang in één kader.
+- Eén fiets-TSS totaal; trainingstijd, sessies en intensieve sessies lopen allemaal van maandag tot vandaag. Dezelfde berekening als de kalender, geen rollende zeven dagen.
+- Historische grafiek en skills blijven afzonderlijk; responsive indeling voor desktop en mobiel.
+
 ## v1.8.0 – Fiets, kracht & weekkalender
 
 - Vier hoofdtabs: Fiets, Kracht, Kalender en Plan overview. Instellingen blijven via het tandwiel.

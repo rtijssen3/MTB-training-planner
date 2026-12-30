@@ -1,4 +1,4 @@
-import {bikeHistory,cyclingSummary,historyStart,HISTORY_RANGES,knownLoad} from './src/core/bike-dashboard.js';
+import {bikeHistory,cyclingSummary,historyStart,HISTORY_RANGES} from './src/core/bike-dashboard.js';
 import {renderBikeHistoryChart,clearBikeHistoryChart} from './src/ui/bike-history-chart.js';
 import {summarizeStrength} from './src/core/strength-recovery.js';
 import {renderStrengthDashboard} from './src/ui/strength-dashboard.js';
@@ -59,7 +59,7 @@ const app={savingWorkout:false,evaluationToken:0,dashboardRecords:[],feedbackRow
 function status(id,message,kind='') {const el=$(id);if(!el)return;if(el.dataset)delete el.dataset.proposal;el.textContent=message;el.classList.toggle('is-error',kind==='error');el.classList.toggle('is-good',kind==='good');}
 function htmlNode(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=String(text);return el;}
 function add(parent,tag,cls,text){const node=htmlNode(tag,cls,text);parent.appendChild(node);return node;}
-function cleanUser(){ $('l39-strength-body').replaceChildren();status('l39-strength-status','');renderedWeeks=null;lastReplan=null;status('l39-replan-status','');$('l39-propose').disabled=false;app.planEditor=null;app.savingWorkout=false;app.evaluationToken++;$('l39-analyze-limiters').disabled=false;app.dashboardRecords=[];clearBikeHistoryChart($('l39-bike-history'));$('l39-bike-recent').replaceChildren();$('l39-bike-skills').replaceChildren();$('l39-calendar-week-list').replaceChildren();$('l39-calendar-week-summary').replaceChildren();app.wellnessCache.clear();for(const id of ['l39-bike-ftp','l39-ctl','l39-atl','l39-tsb','l39-meso-ctl','l39-week-done'])$(id).textContent='—';app.bikeRange=90;app.bikeHistoryBusy=false;app.weekModal=null;app.workoutModal=null;app.proposing=false;app.focusedWeek=null;app.feedbackRows=[];app.feedbackStatus='';app.feedbackBusy=false;app.cloud=null;app.cloudBusy=false;app.cloudQueued=false;app.startupIssue='';app.selectedCalendarDate=null;for(const id of ['l39-cloud-sync','l39-cloud-local','l39-cloud-remote'])$(id).disabled=false;app.userId=null;app.plan=null;app.planDirty=false;app.activityCache.clear();app.detailCache.clear();app.availability.clear();app.wellness=null;app.activityError=null;app.authGeneration++;$('l39-dashboard-body').hidden=true;$('l39-calendar-grid').replaceChildren();$('l39-mobile-calendar').replaceChildren();$('l39-two-weeks').replaceChildren();$('l39-fitness-forecast').replaceChildren();$('l39-timeline').replaceChildren();$('l39-feedback-list').replaceChildren();$('l39-skill-priorities').replaceChildren();$('l39-feedback-status').textContent='';for(const d of document.querySelectorAll('dialog[open]'))d.close();}
+function cleanUser(){ $('l39-strength-body').replaceChildren();status('l39-strength-status','');renderedWeeks=null;lastReplan=null;status('l39-replan-status','');$('l39-propose').disabled=false;app.planEditor=null;app.savingWorkout=false;app.evaluationToken++;$('l39-analyze-limiters').disabled=false;app.dashboardRecords=[];clearBikeHistoryChart($('l39-bike-history'));$('l39-week-progress').hidden=true;$('l39-bike-skills').replaceChildren();$('l39-calendar-week-list').replaceChildren();$('l39-calendar-week-summary').replaceChildren();app.wellnessCache.clear();for(const id of ['l39-bike-ftp','l39-ctl','l39-atl','l39-tsb','l39-week-done','l39-week-bike-time','l39-week-bike-count','l39-bike-quality-count'])$(id).textContent='—';app.bikeRange=90;app.bikeHistoryBusy=false;app.weekModal=null;app.workoutModal=null;app.proposing=false;app.focusedWeek=null;app.feedbackRows=[];app.feedbackStatus='';app.feedbackBusy=false;app.cloud=null;app.cloudBusy=false;app.cloudQueued=false;app.startupIssue='';app.selectedCalendarDate=null;for(const id of ['l39-cloud-sync','l39-cloud-local','l39-cloud-remote'])$(id).disabled=false;app.userId=null;app.plan=null;app.planDirty=false;app.activityCache.clear();app.detailCache.clear();app.availability.clear();app.wellness=null;app.activityError=null;app.authGeneration++;$('l39-dashboard-body').hidden=true;$('l39-calendar-grid').replaceChildren();$('l39-mobile-calendar').replaceChildren();$('l39-two-weeks').replaceChildren();$('l39-fitness-forecast').replaceChildren();$('l39-timeline').replaceChildren();$('l39-feedback-list').replaceChildren();$('l39-skill-priorities').replaceChildren();$('l39-feedback-status').textContent='';for(const d of document.querySelectorAll('dialog[open]'))d.close();}
 const store=()=>createLocalPlannerStore(localStorage,app.userId,today);
 function localAvailability(){return store().localAvailability();}
 function setLocalAvailability(data){store().setLocalAvailability(data);}
@@ -225,16 +225,21 @@ function renderBikeSkills(){
   }
  }
 }
-function renderBikeRecent(activities,now,failed){
- const host=$('l39-bike-recent');host.replaceChildren();const start=historyStart(now,7),stat=cyclingSummary(activities,start,now);
- $('l39-bike-7d-dates').textContent=prettyDate(start)+' – '+prettyDate(now);
- const fmt=(value,missing=false)=>failed?'—':num(value)+(missing?' + ?':'');
- for(const [label,value,cls] of [['Trainingstijd',failed?'—':fmtMinutes(stat.minutes)+(stat.missingMinutes?' + ?':''),''],['Uitgevoerde TSS',fmt(stat.load,stat.missingLoad),'bike-load'],['Fietssessies',fmt(stat.rides),''],['Intensieve sessies',failed?'—':stat.rides?'…':'0','']]){
-  const cell=add(host,'div','bike-recent-kpi');const metric=add(cell,'strong',cls,value);if(label==='Intensieve sessies')metric.id='l39-bike-quality-count';add(cell,'small','',label);
- }
+function renderBikeWeek(activities,start,now,failed,week,indicative){
+ const stat=cyclingSummary(activities,start,now);
+ // Use the very same completed-load calculation as the selected calendar week.
+ const {done}=planOverviewProgress({dates:weekDates(start),today:now,actual:failed?null:activities.filter(isCyclingActivity),planned:[]});
+ $('l39-week-done').textContent=failed?'—':num(done.total)+(done.missing?' + ?':'');
+ $('l39-week-bike-time').textContent=failed?'—':fmtMinutes(stat.minutes)+(stat.missingMinutes?' + ?':'');
+ $('l39-week-bike-count').textContent=failed?'—':num(stat.rides);
+ $('l39-bike-quality-count').textContent=failed?'—':stat.rides?'…':'0';
+ $('l39-week-load-note').textContent=(done.missing?'Belasting deels onbekend. ':'')+(failed?'Uitgevoerde belasting niet beschikbaar.':!week?'Geen weekdoel.':indicative?'Weekdoel indicatief.':'Uitgevoerde fietstrainingen deze kalenderweek.');
+ const bar=$('l39-week-progress'),target=week?.targetLoad;
+ bar.hidden=failed||!!done.missing||!Number.isFinite(target)||target<=0;
+ if(!bar.hidden){const pct=100*done.total/target;bar.firstElementChild.style.width=Math.min(100,pct)+'%';bar.setAttribute('aria-valuenow',String(Math.min(100,Math.round(pct))));bar.setAttribute('aria-valuetext',Math.round(pct)+'% van weekdoel');}
 }
-async function renderBikeRideDetails(activities,now,current){
- const recent=activities.filter(a=>isCyclingActivity(a)&&a.date>=historyStart(now,7)&&a.date<=now);
+async function renderBikeRideDetails(activities,start,now,current){
+ const recent=activities.filter(a=>isCyclingActivity(a)&&a.date>=start&&a.date<=now);
  const latest=activities.filter(a=>isCyclingActivity(a)&&a.date<=now).sort((a,b)=>b.date.localeCompare(a.date))[0];
  const relevant=[...new Map([...recent.slice(0,16),...(latest?[latest]:[])].map(a=>[a.id,a])).values()];
  const details=new Map();
@@ -277,18 +282,15 @@ async function loadDashboard({refreshRecent=true,background=false}={}){
   if(!background)render({loading:true});
   $('l39-current-week-label').textContent=`W${weekNumber(start)} · ${prettyDate(dates[0])} – ${prettyDate(dates[6])}`;
   $('l39-week-target').textContent=week?num(week.targetLoad):'—';
-  if(!background){$('l39-week-done').textContent='—';$('l39-week-load-note').textContent='';}
+  if(!background){for(const id of ['l39-week-done','l39-week-bike-time','l39-week-bike-count','l39-bike-quality-count'])$(id).textContent='—';$('l39-week-progress').hidden=true;$('l39-week-load-note').textContent='';}
   const [a,w,b]=await Promise.allSettled([getActivitiesRange(recentStart,now,{force:refreshRecent}),wellnessForRange(recentStart,now,{force:refreshRecent}),anchorDate&&anchorDate<recentStart?wellnessForRange(anchorDate,anchorDate,{force:refreshRecent}):Promise.resolve([])]);
   if(!current())return;
   let activityError=a.status!=='fulfilled',wellnessError=w.status!=='fulfilled';
   let activities=a.status==='fulfilled'?[...a.value]:[],wellness=w.status==='fulfilled'?[...w.value]:[];
   let baseline=b.status==='fulfilled'?b.value:[];
-  const finished=activities.filter(r=>r.date>=start&&r.date<=now&&isCyclingActivity(r)),done=sumKnownLoads(finished.map(a=>({load:a.trainingLoad})));
-  $('l39-week-done').textContent=activityError?'—':num(done.total)+(done.missing?' + ?':'');
-  $('l39-week-load-note').textContent=(done.missing?'Belasting deels onbekend. ':'')+(activityError?'Uitgevoerde belasting niet beschikbaar. ':!week?'Geen weekdoel.':indicative?'Weekdoel indicatief.':'Uitgevoerde fiets-TSS tot vandaag.');
+  renderBikeWeek(activities,start,now,activityError,week,indicative);
   render({records:[...wellness,...baseline],error:wellnessError});
-  renderBikeRecent(activities,now,activityError);
-  if(!activityError)void renderBikeRideDetails(activities,now,current).catch(()=>{if(current())$('l39-bike-quality-count').textContent='—';});
+  if(!activityError)void renderBikeRideDetails(activities,start,now,current).catch(()=>{if(current())$('l39-bike-quality-count').textContent='—';});
   $('l39-dashboard-body').hidden=false;
   status('l39-dashboard-status',app.startupIssue|| (activityError||wellnessError?'Een deel van de gegevens is niet beschikbaar.':''),app.startupIssue||activityError||wellnessError?'error':'');
   // Select explicit period, chunk from today backwards so overlap reuses recent
