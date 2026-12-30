@@ -22,7 +22,7 @@ test('availability only replans the saved week, including empty weeks and ISO ro
     }`,
     'intervals-api.js':`export const fetchIntervalsWellness=async()=>[],fetchIntervalsActivities=async()=>{
       if(window.offline)throw Error('offline');return [];
-    },testIntervalsConnection=null,exportIntervalsWorkout=null,fetchSkillHistory=null;`
+    },testIntervalsConnection=null,exportIntervalsWorkout=null,fetchSkillHistory=null,fetchStrengthActivities=async()=>[];`
   };
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url()),path=url.pathname.slice(1);

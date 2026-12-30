@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.7.0 – Krachttraining & spierherstel
+
+- Nieuw zelfstandig tabblad Kracht: interactieve spierkaart voor- en achterzijde, werksets per spiergroep, sessieoverzicht en expliciet indicatief herstelmodel.
+- Leest native krachtgegevens uit Intervals.icu (o.a. Hevy); behoudt bestaande API-contracten, kalender en fietsengine.
+- Primaire/secundaire spiergroepen worden gewogen; opwarmsets en dubbele synchronisaties worden niet meegeteld. Ontbrekende gegevens blijven onbekend.
+- Herstel is een lokale, niet-gevalideerde schatting op basis van sets, RPE en verstreken tijd, geen fysiologische meting.
+
 ## v1.6.0 · Glass interface
 
 - Responsive desktop and phone interface with translucent cards, landscape background, larger key figures and fixed bottom navigation.

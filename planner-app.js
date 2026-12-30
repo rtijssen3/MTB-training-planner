@@ -1,3 +1,5 @@
+import {summarizeStrength} from './src/core/strength-recovery.js';
+import {renderStrengthDashboard} from './src/ui/strength-dashboard.js';
 import {mesocycleStatus} from './src/core/mesocycle-ctl.js';
 import {renderDashboardMesocycle} from './src/ui/dashboard-mesocycle.js';
 import {createLocalPlannerStore} from './src/data/local-planner-store.js';
@@ -19,7 +21,7 @@ import { raceWeekCount } from './src/engine/event-plan.js';
 import { supabase } from './supabase-client.js';
 import { initializeAvailability } from './availability-service.js';
 import { saveCalendarChecked } from './availability-api.js';
-import { fetchIntervalsActivities, fetchIntervalsWellness, testIntervalsConnection, exportIntervalsWorkout, fetchSkillHistory } from './intervals-api.js';
+import { fetchIntervalsActivities, fetchIntervalsWellness, testIntervalsConnection, exportIntervalsWorkout, fetchSkillHistory, fetchStrengthActivities } from './intervals-api.js';
 import { normalizeActivity } from './intervals-model.js';
 import {workoutInfo} from './src/workouts/workout-service.js';
 import {getTemplate,templateTitle,libraryForCategory,libraryCandidates,minimumDuration,workoutFocus} from './src/workouts/library.js';
@@ -55,7 +57,7 @@ const app={savingWorkout:false,evaluationToken:0,dashboardRecords:[],feedbackRow
 function status(id,message,kind='') {const el=$(id);if(!el)return;if(el.dataset)delete el.dataset.proposal;el.textContent=message;el.classList.toggle('is-error',kind==='error');el.classList.toggle('is-good',kind==='good');}
 function htmlNode(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=String(text);return el;}
 function add(parent,tag,cls,text){const node=htmlNode(tag,cls,text);parent.appendChild(node);return node;}
-function cleanUser(){renderedWeeks=null;lastReplan=null;status('l39-replan-status','');$('l39-propose').disabled=false;app.planEditor=null;app.savingWorkout=false;app.evaluationToken++;$('l39-analyze-limiters').disabled=false;app.dashboardRecords=[];$('l39-completed-workouts').replaceChildren();app.weekModal=null;app.workoutModal=null;app.proposing=false;app.focusedWeek=null;app.feedbackRows=[];app.feedbackStatus='';app.feedbackBusy=false;app.cloud=null;app.cloudBusy=false;app.cloudQueued=false;app.startupIssue='';app.selectedCalendarDate=null;for(const id of ['l39-cloud-sync','l39-cloud-local','l39-cloud-remote'])$(id).disabled=false;app.userId=null;app.plan=null;app.planDirty=false;app.activityCache.clear();app.detailCache.clear();app.availability.clear();app.wellness=null;app.activityError=null;app.authGeneration++;$('l39-dashboard-body').hidden=true;$('l39-calendar-grid').replaceChildren();$('l39-mobile-calendar').replaceChildren();$('l39-two-weeks').replaceChildren();$('l39-fitness-forecast').replaceChildren();$('l39-timeline').replaceChildren();$('l39-feedback-list').replaceChildren();$('l39-skill-priorities').replaceChildren();$('l39-feedback-status').textContent='';for(const d of document.querySelectorAll('dialog[open]'))d.close();}
+function cleanUser(){ $('l39-strength-body').replaceChildren();status('l39-strength-status','');renderedWeeks=null;lastReplan=null;status('l39-replan-status','');$('l39-propose').disabled=false;app.planEditor=null;app.savingWorkout=false;app.evaluationToken++;$('l39-analyze-limiters').disabled=false;app.dashboardRecords=[];$('l39-completed-workouts').replaceChildren();app.weekModal=null;app.workoutModal=null;app.proposing=false;app.focusedWeek=null;app.feedbackRows=[];app.feedbackStatus='';app.feedbackBusy=false;app.cloud=null;app.cloudBusy=false;app.cloudQueued=false;app.startupIssue='';app.selectedCalendarDate=null;for(const id of ['l39-cloud-sync','l39-cloud-local','l39-cloud-remote'])$(id).disabled=false;app.userId=null;app.plan=null;app.planDirty=false;app.activityCache.clear();app.detailCache.clear();app.availability.clear();app.wellness=null;app.activityError=null;app.authGeneration++;$('l39-dashboard-body').hidden=true;$('l39-calendar-grid').replaceChildren();$('l39-mobile-calendar').replaceChildren();$('l39-two-weeks').replaceChildren();$('l39-fitness-forecast').replaceChildren();$('l39-timeline').replaceChildren();$('l39-feedback-list').replaceChildren();$('l39-skill-priorities').replaceChildren();$('l39-feedback-status').textContent='';for(const d of document.querySelectorAll('dialog[open]'))d.close();}
 const store=()=>createLocalPlannerStore(localStorage,app.userId,today);
 function localAvailability(){return store().localAvailability();}
 function setLocalAvailability(data){store().setLocalAvailability(data);}
@@ -94,9 +96,9 @@ function weekSessionStats(start){const week=effectivePlanWeek(app.plan,start,wee
   return {...summarizePlannedLoads([...loads.values()],week?.targetLoad),items,loads};
 }
 function setTab(tab){
-  if(!['dashboard','calendar','plan','settings'].includes(tab))tab='dashboard';
+  if(!['dashboard','calendar','plan','strength','settings'].includes(tab))tab='dashboard';
   app.activeTab=tab;
-  for(const [name,id] of Object.entries({dashboard:'l39-dashboard',calendar:'l39-calendar-page',plan:'l39-plan-page',settings:'l39-settings-page'})){
+  for(const [name,id] of Object.entries({dashboard:'l39-dashboard',calendar:'l39-calendar-page',plan:'l39-plan-page',strength:'l39-strength-page',settings:'l39-settings-page'})){
     $(id).hidden=name!==tab;
   }
   for(const b of document.querySelectorAll('[data-tab]')){
@@ -105,6 +107,7 @@ function setTab(tab){
   if(tab==='dashboard')loadDashboard();
   if(tab==='calendar')loadCalendar();
   if(tab==='plan')loadPlan();
+  if(tab==='strength')loadStrength();
   if(tab==='settings')status('l39-connection-status','');
   if(tab!=='settings')history.replaceState(null,'',`#${tab}`);
 }
@@ -123,6 +126,21 @@ async function availabilityForWeek(start,{force=false}={}){
   }
   app.availability.set(start,result);return result;
 }
+let strengthRequest=0;
+async function loadStrength(){
+ if(!app.userId)return;
+ const generation=app.authGeneration,view=++strengthRequest;
+ const current=()=>generation===app.authGeneration&&view===strengthRequest&&app.activeTab==='strength';
+ const now=today(),oldest=dateKey(addDays(now,-13)),newest=dateKey(now),week=dateKey(addDays(now,-6));
+ const host=$('l39-strength-body');host.replaceChildren();status('l39-strength-status','Krachttraining ophalen…');
+ try{
+  const activities=await fetchStrengthActivities(oldest,newest);if(!current())return;
+  const data=summarizeStrength(activities,{now,startDate:week});
+  await renderStrengthDashboard(host,data,{isCurrent:current});if(!current())return;
+  status('l39-strength-status',data.sessions.length?'Synchroon met Intervals.icu':'Geen krachttraining gevonden. Verbind Hevy met Intervals.icu.');
+ }catch(e){if(current())status('l39-strength-status','Krachtgegevens niet beschikbaar: '+e.message,'error');}
+}
+
 async function getActivitiesRange(start,end,{force=false}={}) {
   const generation=app.authGeneration;
   const cacheKey=`${start}:${end}`;
@@ -1361,6 +1379,7 @@ function registerListeners(){
   document.addEventListener('visibilitychange',refreshVisible);window.setInterval(refreshVisible,60000);
   for(const button of document.querySelectorAll('[data-tab]'))button.addEventListener('click',()=>setTab(button.dataset.tab));
   $('l39-settings-link').addEventListener('click',()=>setTab('settings'));
+  $('l39-strength-refresh').addEventListener('click',loadStrength);
   $('l39-dashboard-refresh').addEventListener('click',()=>{app.activityCache.clear();app.detailCache.clear();app.availability.clear();loadDashboard()});
   $('l39-month-prev').addEventListener('click',()=>{app.month=new Date(app.month.getFullYear(),app.month.getMonth()-1,1);loadCalendar()});
   $('l39-month-next').addEventListener('click',()=>{app.month=new Date(app.month.getFullYear(),app.month.getMonth()+1,1);loadCalendar()});
@@ -1410,7 +1429,7 @@ function registerListeners(){
 async function setSignedIn(user){
   if(app.userId===user.id)return;
   cleanUser();app.userId=user.id;const generation=app.authGeneration;app.cloud=createCloudSync({supabase,storage:localStorage,user:user.id,isCurrent:()=>generation===app.authGeneration,canDownload:()=>!app.planDirty});$('l39-cloud-enabled').checked=cloudEnabled();status('l39-cloud-status','');app.plan=readPlan();app.planDirty=false;app.focusedWeek=null;fillPlanForm(app.plan);
-  const tab=location.hash.slice(1);await syncPlanner({startup:true});if(generation!==app.authGeneration)return;setTab(['dashboard','calendar','plan'].includes(tab)?tab:'dashboard');if(app.startupIssue)status('l39-cloud-status',app.startupIssue,'error');
+  const tab=location.hash.slice(1);await syncPlanner({startup:true});if(generation!==app.authGeneration)return;setTab(['dashboard','calendar','plan','strength'].includes(tab)?tab:'dashboard');if(app.startupIssue)status('l39-cloud-status',app.startupIssue,'error');
 }
 async function initialize(){
   registerListeners();fillPlanForm(null);

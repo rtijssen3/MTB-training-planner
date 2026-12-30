@@ -124,3 +124,9 @@ export async function fetchSkillHistory(oldest,newest){
  if(data?.provider!=='intervals.icu'||data.oldest!==oldest||data.newest!==newest||!Array.isArray(data.records))throw Error('Onverwacht vaardigheidsantwoord. Controleer de versie van de Supabase Edge Function.');
  return data.records;
 }
+
+export async function fetchStrengthActivities(oldest,newest){
+ const data=await invokeIntervals({action:'list-strength',oldest,newest});
+ if(data?.provider!=='intervals.icu'||data.oldest!==oldest||data.newest!==newest||!Array.isArray(data.activities))throw Error('Onverwacht antwoord voor krachttraining.');
+ return data.activities;
+}

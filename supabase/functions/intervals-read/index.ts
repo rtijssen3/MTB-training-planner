@@ -1,3 +1,4 @@
+import {normalizeStrengthActivity, enrichStrengthActivities} from './strength-data.js';
 import {skillHistoryRecords} from './skill-history.js';
 import { withSupabase } from 'npm:@supabase/server@1';
 
@@ -225,6 +226,7 @@ export default {
     const allowedActions = [
       'test-connection',
       'list-activities',
+      'list-strength',
       'list-wellness',
       'get-activity-details'
     ];
@@ -233,11 +235,12 @@ export default {
     }
 
     let path = '/athlete/0/profile';
-    if (body.action === 'list-activities' || body.action === 'list-wellness') {
+    if (body.action === 'list-activities' || body.action === 'list-wellness' || body.action === 'list-strength') {
       const dateError = validateRange(body.oldest, body.newest);
       if (dateError) return errorResponse(dateError, 400);
       const params = new URLSearchParams({ oldest: body.oldest!, newest: body.newest! });
       const resource = body.action === 'list-wellness' ? 'wellness' : 'activities';
+      if(body.action==='list-strength')params.set('fields','id,start_date_local,name,type,moving_time,elapsed_time,kg_lifted,strength');
       path = `/athlete/0/${resource}?${params.toString()}`;
     } else if (body.action === 'get-activity-details') {
       const id = validActivityId(body.activityId);
@@ -315,6 +318,18 @@ export default {
       });
     }
 
+    if(body.action==='list-strength'){
+      const activityRows=result.filter(a=>isObject(a)&&(typeof a.id==='string'||typeof a.id==='number')&&typeof a.start_date_local==='string'&&(a.type==='WeightTraining'||isObject(a.strength)));
+      const enriched=await enrichStrengthActivities(activityRows,async (id:string)=>{
+        const valid=validActivityId(id);if(!valid)return null;
+        const detail=await intervalsGet('/activity/'+encodeURIComponent(valid),apiKey);
+        return detail.ok?await detail.json():null;
+      });
+      const activities=enriched.map(normalizeStrengthActivity);
+      // Log only a transport success indicator, never names, IDs, dates, sets, or weights.
+      console.info(activities.some(a=>a.strength?.exercises?.some(e=>e.sets.length>0))?'strength-sync: structured sets received':'strength-sync: no structured sets received');
+      return Response.json({provider:'intervals.icu',oldest:body.oldest,newest:body.newest,activities});
+    }
     // Preserve existing response contract for the current dashboard/calendar.
     const activities = (result as RawActivity[])
       .filter((activity) =>

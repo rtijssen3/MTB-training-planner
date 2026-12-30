@@ -28,6 +28,7 @@ export const supabase={
   return {data:null,error:{message:'Unexpected test RPC '+name}};
  },
  functions:{invoke:async(name,{body})=>{
+  if(body.action==='list-strength')return ok({provider:'intervals.icu',oldest:body.oldest,newest:body.newest,activities:JSON.parse(sessionStorage.getItem('fake-strength')||'[]')});
   if(body.action==='list-activities')return ok({provider:'intervals.icu',oldest:body.oldest,newest:body.newest,activities:(window.__testActivities||JSON.parse(sessionStorage.getItem('fake-activities')||'[]')).filter(a=>a.start_date_local.slice(0,10)>=body.oldest&&a.start_date_local.slice(0,10)<=body.newest)});
   if(body.action==='get-activity-details')return ok({activity:(window.__testDetails||{})[body.activityId]||{id:body.activityId}});
   if(body.action==='skill-history')return ok({provider:'intervals.icu',oldest:body.oldest,newest:body.newest,records:window.__testSkillRecords||[]});
