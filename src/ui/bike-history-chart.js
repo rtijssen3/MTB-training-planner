@@ -1,7 +1,7 @@
 import {axisMax,knownLoad} from '../core/bike-dashboard.js';
 const ns='http://www.w3.org/2000/svg',decimal=n=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:1}).format(n);
-const observers=new WeakMap();
-export function clearBikeHistoryChart(host){observers.get(host)?.disconnect();observers.delete(host);host.replaceChildren();}
+const cleanups=new WeakMap();
+export function clearBikeHistoryChart(host){cleanups.get(host)?.();cleanups.delete(host);host.replaceChildren();}
 function element(doc,tag,cls,text){const e=doc.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
 export function renderBikeHistoryChart(host,rows,{prettyDate=d=>d,onRide,onDay,activityError=false,wellnessError=false}={}){
  clearBikeHistoryChart(host);
@@ -51,5 +51,9 @@ export function renderBikeHistoryChart(host,rows,{prettyDate=d=>d,onRide,onDay,a
   svg.addEventListener('click',event=>{const rect=svg.getBoundingClientRect();const px=(event.clientX-rect.left)*width/rect.width;const i=Math.max(0,Math.min(rows.length-1,Math.floor((px-left)/stride)));showDay(rows[i]);draw();});
  }
  draw();
- if(typeof ResizeObserver!=='undefined'){let last=plot.clientWidth;const observer=new ResizeObserver(()=>{if(!plot.isConnected){observer.disconnect();return;}if(plot.clientWidth>0&&plot.clientWidth!==last){last=plot.clientWidth;draw();}});observer.observe(plot);observers.set(host,observer);}
+ // Redraw outside layout on viewport/orientation changes. Mutating the observed
+ // SVG during a ResizeObserver delivery raises a loop error in Safari. The
+ // chart remains scalable between resizes through its viewBox.
+ const win=doc.defaultView;let frame=null,last=plot.clientWidth;
+ if(win){const resize=()=>{if(frame!==null)win.cancelAnimationFrame(frame);frame=win.requestAnimationFrame(()=>{frame=null;if(!plot.isConnected)return;const next=plot.clientWidth;if(next>0&&next!==last){last=next;draw();}});};win.addEventListener('resize',resize,{passive:true});cleanups.set(host,()=>{win.removeEventListener('resize',resize);if(frame!==null)win.cancelAnimationFrame(frame);});}
 }
